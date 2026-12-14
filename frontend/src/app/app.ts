@@ -9,9 +9,30 @@ interface Candidate {
   fullName: string;
   email: string;
   role: string;
+  department: string;
   projectName: string;
   status: string;
+  seniorityLevel: string;
+  reportingManager: string;
+  experienceYears: number;
+  currentCtc: string;
+  expectedCtc: string;
+  previousCompany: string;
+  previousRole: string;
+  skills: string;
+  certifications: string;
+  achievements: string;
+  onboardingProgress: number;
   updatedDate?: string;
+}
+
+interface CandidateNote {
+  id?: number;
+  candidateId?: number;
+  author: string;
+  noteType: string;
+  content: string;
+  createdAt?: string;
 }
 
 interface AuditLog {
@@ -43,8 +64,14 @@ export class App implements OnInit {
   isSubmitting: boolean = false;
 
   activeTab: string = 'dashboard';
-  showAddModal: boolean = false;
+  showWizardModal: boolean = false;
+  isEditMode: boolean = false;
+  wizardStep: number = 1;
+
   selectedCandidate: Candidate | null = null;
+  candidateNotes: CandidateNote[] = [];
+  newNoteContent: string = '';
+  newNoteType: string = 'HR_REVIEW';
   toastMessage: string = '';
 
   candidates: Candidate[] = [];
@@ -58,15 +85,38 @@ export class App implements OnInit {
   aiMatchResult: string = '';
   isMatchingAi: boolean = false;
 
-  newCandidate: Candidate = { fullName: '', email: '', role: '', projectName: '', status: 'INTERVIEW' };
+  formModel: Candidate = this.createEmptyCandidate();
   statuses: string[] = ['INTERVIEW', 'OFFER_SENT', 'BGV_PENDING', 'DEPLOYED'];
+  seniorityTiers: string[] = ['HR_PARTNER', 'MANAGER', 'TEAM_LEAD', 'SENIOR', 'JUNIOR'];
 
-  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
+  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {
     if (this.token) {
       this.refreshAllData();
     }
+  }
+
+  createEmptyCandidate(): Candidate {
+    return {
+      fullName: '',
+      email: '',
+      role: '',
+      department: 'Engineering',
+      projectName: '',
+      status: 'INTERVIEW',
+      seniorityLevel: 'SENIOR',
+      reportingManager: '',
+      experienceYears: 3,
+      currentCtc: '',
+      expectedCtc: '',
+      previousCompany: '',
+      previousRole: '',
+      skills: '',
+      certifications: '',
+      achievements: '',
+      onboardingProgress: 25
+    };
   }
 
   get canEdit(): boolean {
@@ -75,7 +125,12 @@ export class App implements OnInit {
 
   getInitials(name: string): string {
     if (!name) return 'U';
-    return name.split(' ').map(part => part.charAt(0)).slice(0, 2).join('').toUpperCase();
+    return name.split(' ').map(p => p.charAt(0)).slice(0, 2).join('').toUpperCase();
+  }
+
+  splitTags(text: string): string[] {
+    if (!text) return [];
+    return text.split(',').map(t => t.trim()).filter(t => t.length > 0);
   }
 
   showToast(msg: string): void {
@@ -177,23 +232,64 @@ export class App implements OnInit {
     });
   }
 
-  seedDemoData(): void {
-    this.http.post<Candidate[]>(`${this.apiUrl}/candidates/seed-demo`, {}, this.getAuthHeaders()).subscribe({
-      next: () => {
-        this.refreshAllData();
-        this.showToast('Populated 8 enterprise resource records');
-      }
-    });
+  openCreateWizard(): void {
+    this.isEditMode = false;
+    this.wizardStep = 1;
+    this.formModel = this.createEmptyCandidate();
+    this.showWizardModal = true;
   }
 
-  addCandidate(): void {
-    if (!this.newCandidate.fullName || !this.newCandidate.role) return;
-    this.http.post<Candidate>(`${this.apiUrl}/candidates`, this.newCandidate, this.getAuthHeaders()).subscribe({
-      next: (saved) => {
-        this.newCandidate = { fullName: '', email: '', role: '', projectName: '', status: 'INTERVIEW' };
-        this.showAddModal = false;
-        this.refreshAllData();
-        this.showToast(`Onboarded ${saved.fullName} to pipeline`);
+  openEditWizard(c: Candidate): void {
+    this.isEditMode = true;
+    this.wizardStep = 1;
+    this.formModel = { ...c };
+    this.showWizardModal = true;
+  }
+
+  saveResourceForm(): void {
+    if (!this.formModel.fullName || !this.formModel.role) return;
+    if (this.isEditMode && this.formModel.id) {
+      this.http.put<Candidate>(`${this.apiUrl}/candidates/${this.formModel.id}`, this.formModel, this.getAuthHeaders()).subscribe({
+        next: (saved) => {
+          this.showWizardModal = false;
+          this.refreshAllData();
+          this.showToast(`Updated 360° profile for ${saved.fullName}`);
+        }
+      });
+    } else {
+      this.http.post<Candidate>(`${this.apiUrl}/candidates`, this.formModel, this.getAuthHeaders()).subscribe({
+        next: (saved) => {
+          this.showWizardModal = false;
+          this.refreshAllData();
+          this.showToast(`Onboarded ${saved.fullName} to workspace`);
+        }
+      });
+    }
+  }
+
+  inspectCandidate(c: Candidate): void {
+    this.selectedCandidate = c;
+    this.candidateNotes = [];
+    if (c.id) {
+      this.http.get<CandidateNote[]>(`${this.apiUrl}/candidates/${c.id}/notes`, this.getAuthHeaders()).subscribe({
+        next: (notes) => { this.candidateNotes = notes; this.cdr.detectChanges(); }
+      });
+    }
+  }
+
+  submitNote(): void {
+    if (!this.selectedCandidate?.id || !this.newNoteContent.trim()) return;
+    const payload: CandidateNote = {
+      author: this.userName,
+      noteType: this.newNoteType,
+      content: this.newNoteContent
+    };
+    this.http.post<CandidateNote>(`${this.apiUrl}/candidates/${this.selectedCandidate.id}/notes`, payload, this.getAuthHeaders()).subscribe({
+      next: () => {
+        this.newNoteContent = '';
+        if (this.selectedCandidate) this.inspectCandidate(this.selectedCandidate);
+        this.loadAuditLogs();
+        this.showToast('Review note logged');
       }
     });
   }
@@ -203,7 +299,7 @@ export class App implements OnInit {
     this.http.put(`${this.apiUrl}/candidates/${id}/status?status=${status}`, {}, this.getAuthHeaders()).subscribe({
       next: () => {
         this.refreshAllData();
-        this.showToast(`Stage updated to ${status}`);
+        this.showToast(`Pipeline stage updated to ${status}`);
       }
     });
   }
@@ -214,7 +310,7 @@ export class App implements OnInit {
       next: () => {
         this.selectedCandidate = null;
         this.refreshAllData();
-        this.showToast('Resource removed from pipeline');
+        this.showToast('Resource removed from workspace');
       }
     });
   }
@@ -232,7 +328,7 @@ export class App implements OnInit {
     if (!this.jobDescription.trim()) return;
     this.isMatchingAi = true;
     this.cdr.detectChanges();
-    this.http.post<{ matches: string }>(`${this.apiUrl}/reports/match-job`,
+        this.http.post<{ matches: string }>(this.apiUrl + '/reports/match-job',
       { jobDescription: this.jobDescription }, this.getAuthHeaders()).subscribe({
       next: (res) => { this.aiMatchResult = res.matches; this.isMatchingAi = false; this.cdr.detectChanges(); },
       error: () => { this.aiMatchResult = 'AI Matcher temporarily unavailable.'; this.isMatchingAi = false; this.cdr.detectChanges(); }
@@ -243,14 +339,28 @@ export class App implements OnInit {
     return this.candidates.filter(c => {
       const matchesStatus = this.statusFilter === 'ALL' || c.status === this.statusFilter;
       const q = this.searchQuery.toLowerCase();
-      const matchesSearch = !q || c.fullName.toLowerCase().includes(q) ||
-                            c.role.toLowerCase().includes(q) || c.projectName.toLowerCase().includes(q);
+      const matchesSearch = !q ||
+        c.fullName.toLowerCase().includes(q) ||
+        c.role.toLowerCase().includes(q) ||
+        (c.projectName && c.projectName.toLowerCase().includes(q)) ||
+        (c.skills && c.skills.toLowerCase().includes(q)) ||
+        (c.previousCompany && c.previousCompany.toLowerCase().includes(q));
       return matchesStatus && matchesSearch;
     });
   }
 
   getByStatus(status: string): Candidate[] {
     return this.candidates.filter(c => c.status === status);
+  }
+
+  getBySeniority(level: string): Candidate[] {
+    return this.candidates.filter(c => (c.seniorityLevel || 'SENIOR') === level);
+  }
+
+  get averageProgress(): number {
+    if (this.candidates.length === 0) return 0;
+    const sum = this.candidates.reduce((acc, c) => acc + (c.onboardingProgress || 0), 0);
+    return Math.round(sum / this.candidates.length);
   }
 
   getPercentage(status: string): number {
@@ -266,16 +376,16 @@ export class App implements OnInit {
   }
 
   exportCsv(): void {
-    const headers = ['ID,Full Name,Email,Role,Project,Status,Last Updated'];
+    const headers = ['ID,Name,Email,Role,Department,Seniority,Manager,Exp(Yrs),CurrentCTC,ExpectedCTC,PrevCompany,Skills,Certifications,Status,Progress%'];
     const rows = this.filteredCandidates.map(c =>
-      `${c.id},"${c.fullName}","${c.email}","${c.role}","${c.projectName}",${c.status},${c.updatedDate}`
+      c.id + ',"' + c.fullName + '","' + c.email + '","' + c.role + '","' + c.projectName + '",' + c.status + ',' + c.onboardingProgress
     );
     const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `WorkforceOS_Report_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = 'WorkforceOS_360_Report.csv';
     a.click();
-    this.showToast('CSV report downloaded');
+    this.showToast('Full 360 CSV report downloaded');
   }
 }
