@@ -153,6 +153,9 @@
     </header>
 
     <main class="page-body animate-in">
+
+      <!-- EXECUTIVE DASHBOARD -->
+
       <div *ngIf="activeTab === 'dashboard'">
         <div class="kpi-row">
           <div class="stat-card">
@@ -220,3 +223,465 @@
           </div>
         </div>
       </div>
+
+      <!-- ORGANIZATION HIERARCHY -->
+
+      <div *ngIf="activeTab === 'org'">
+        <div *ngIf="candidates.length === 0" class="card-box" style="text-align:center;padding:48px;">
+          <h3 style="margin:0 0 8px;">No Organization Records Yet</h3>
+          <p style="color:#64748b;margin:0 0 20px;">Add your HR partners, managers, team leads, and engineers to build the reporting hierarchy.</p>
+          <button *ngIf="canEdit" (click)="openCreateWizard()" class="btn btn-primary">+ Add First Employee</button>
+        </div>
+
+        <div *ngFor="let tier of seniorityTiers" class="org-tier">
+          <div class="org-tier-title">{{ tier.replace('_', ' ') }} ({{ getBySeniority(tier).length }})</div>
+
+          <div *ngIf="getBySeniority(tier).length === 0" style="font-size:13px;color:#94a3b8;padding:8px 0;">
+            No employees assigned at this tier.
+          </div>
+
+          <div class="org-cards-grid">
+            <div *ngFor="let c of getBySeniority(tier)" class="org-node" (click)="inspectCandidate(c)">
+              <div class="k-card-top">
+                <div class="avatar-circle">{{ getInitials(c.fullName) }}</div>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">{{ c.fullName }}</div>
+                  <div style="font-size:12px;color:#4f46e5;font-weight:600;">{{ c.role }}</div>
+                </div>
+              </div>
+
+              <div style="font-size:12px;color:#64748b;margin-bottom:6px;">
+                Dept: <strong>{{ c.department || 'Engineering' }}</strong> • Exp: <strong>{{ c.experienceYears || 0 }} yrs</strong>
+              </div>
+
+              <div style="font-size:12px;color:#475569;margin-bottom:10px;">
+                Reports to: <strong>{{ c.reportingManager || 'Executive Leadership' }}</strong>
+              </div>
+
+              <div class="track" style="height:6px;">
+                <div class="fill" [style.width.%]="c.onboardingProgress || 25" style="background:#4f46e5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ONBOARDING KANBAN -->
+
+      <div *ngIf="activeTab === 'kanban'" class="kanban-grid">
+        <div *ngFor="let st of statuses" class="k-column">
+          <div class="k-col-head">
+            <span class="pill" [ngClass]="'pill-' + st">{{ st.replace('_', ' ') }}</span>
+            <span class="k-count">{{ getByStatus(st).length }}</span>
+          </div>
+
+          <div *ngFor="let c of getByStatus(st)" class="k-card" (click)="inspectCandidate(c)">
+            <div class="k-card-top">
+              <div class="avatar-circle">{{ getInitials(c.fullName) }}</div>
+              <div>
+                <div style="font-weight:700;font-size:14px;">{{ c.fullName }}</div>
+                <div style="color:#64748b;font-size:11px;">{{ c.seniorityLevel || 'SENIOR' }} • {{ c.experienceYears || 0 }} yrs</div>
+              </div>
+            </div>
+
+            <p class="k-role">{{ c.role }}</p>
+            <p class="k-proj">Project: {{ c.projectName }}</p>
+
+            <div class="tag-wrap">
+              <span *ngFor="let sk of splitTags(c.skills).slice(0, 3)" class="skill-tag">{{ sk }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMPLOYEE DIRECTORY -->
+
+      <div *ngIf="activeTab === 'directory'" class="card-box">
+        <div class="toolbar">
+          <input [(ngModel)]="searchQuery" placeholder="Search by name, role, skill, previous company, or project..." class="search-box" />
+
+          <select [(ngModel)]="statusFilter" style="width:210px;">
+            <option value="ALL">All Pipeline Stages</option>
+            <option *ngFor="let st of statuses" [value]="st">{{ st.replace('_', ' ') }}</option>
+          </select>
+        </div>
+
+        <div *ngIf="filteredCandidates.length === 0" style="text-align:center;padding:40px;color:#64748b;">
+          No matching records found. Click <strong>+ Add Employee</strong> to create a profile.
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div *ngFor="let c of filteredCandidates" (click)="inspectCandidate(c)"
+               style="display:grid;grid-template-columns:2fr 1.5fr 1.2fr 1fr 1fr 0.8fr;align-items:center;padding:14px;border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;background:#fff;">
+
+            <div class="person-cell">
+              <div class="avatar-circle">{{ getInitials(c.fullName) }}</div>
+              <div>
+                <div style="font-weight:700;">{{ c.fullName }}</div>
+                <div style="font-size:12px;color:#64748b;">{{ c.previousCompany ? 'Ex-' + c.previousCompany : c.email }}</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:600;font-size:13px;">{{ c.role }}</div>
+              <div style="font-size:11px;color:#64748b;">{{ c.seniorityLevel }} • {{ c.experienceYears || 0 }} yrs</div>
+            </div>
+
+            <div style="font-size:13px;color:#334155;">{{ c.projectName }}</div>
+
+            <div>
+              <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">{{ c.onboardingProgress || 25 }}% Ready</div>
+              <div class="track" style="height:6px;">
+                <div class="fill" [style.width.%]="c.onboardingProgress || 25" style="background:#4f46e5"></div>
+              </div>
+            </div>
+
+            <div>
+              <span class="pill" [ngClass]="'pill-' + c.status">{{ c.status.replace('_', ' ') }}</span>
+            </div>
+
+            <div style="text-align:right;">
+              <button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;">Open Dossier</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI TALENT MATCHER -->
+
+      <div *ngIf="activeTab === 'matcher'" class="card-box">
+        <div class="card-head">
+          <div>
+            <h3>AI Job-to-Candidate Allocation Engine</h3>
+            <p>Enter a client job specification to rank matching employees by skills and experience</p>
+          </div>
+        </div>
+
+        <textarea [(ngModel)]="jobDescription" rows="4" placeholder="Paste client Job Description here..."></textarea>
+
+        <button (click)="runAiJobMatcher()" [disabled]="isMatchingAi" class="btn btn-ai-glow" style="margin-top:14px;">
+          {{ isMatchingAi ? 'Evaluating Talent Pool...' : 'Rank Matching Talent' }}
+        </button>
+
+        <div *ngIf="aiMatchResult" class="ai-result-card">{{ aiMatchResult }}</div>
+      </div>
+
+      <!-- GOVERNANCE & AUDIT -->
+
+      <div *ngIf="activeTab === 'audit'" class="card-box">
+        <div class="card-head">
+          <div>
+            <h3>Governance &amp; Audit Log</h3>
+            <p>Immutable compliance record of all workspace updates</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div *ngFor="let log of auditLogs"
+               style="display:grid;grid-template-columns:1.2fr 1fr 2.5fr;align-items:center;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;">
+            <div style="color:#64748b;">{{ log.timestamp | date:'medium' }}</div>
+            <div><span class="pill pill-INTERVIEW">{{ log.action }}</span></div>
+            <div style="font-weight:500;">{{ log.details }}</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- EMPLOYEE ONBOARDING WIZARD -->
+
+<div *ngIf="showWizardModal" class="overlay modal-center" (click)="showWizardModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="margin:0;">{{ isEditMode ? 'Edit 360 Employee Profile' : 'Onboard Employee' }}</h3>
+      <button type="button" (click)="showWizardModal = false" class="btn btn-secondary" style="padding:6px 10px;">Close</button>
+    </div>
+
+    <div class="wizard-steps">
+      <div class="w-step" [class.active]="wizardStep === 1" (click)="wizardStep = 1" style="cursor:pointer;">1. Role &amp; Org</div>
+      <div class="w-step" [class.active]="wizardStep === 2" (click)="wizardStep = 2" style="cursor:pointer;">2. Career &amp; CTC</div>
+      <div class="w-step" [class.active]="wizardStep === 3" (click)="wizardStep = 3" style="cursor:pointer;">3. Skills &amp; Certs</div>
+    </div>
+
+    <form (ngSubmit)="saveResourceForm()">
+
+      <!-- STEP 1: ROLE & ORGANIZATION -->
+
+      <div *ngIf="wizardStep === 1">
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">FULL NAME</div>
+            <input [(ngModel)]="formModel.fullName" name="fullName" placeholder="Rohan Kulkarni" required />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">WORK EMAIL</div>
+            <input [(ngModel)]="formModel.email" name="email" type="email" placeholder="rohan@company.com" required />
+          </div>
+        </div>
+
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">DESIGNATION</div>
+            <input [(ngModel)]="formModel.role" name="role" placeholder="Senior Java Engineer" required />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">DEPARTMENT</div>
+            <input [(ngModel)]="formModel.department" name="department" placeholder="Engineering / PMO / QA" />
+          </div>
+        </div>
+
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">HIERARCHY TIER</div>
+            <input [(ngModel)]="formModel.seniorityLevel" name="seniorityLevel" placeholder="HR_PARTNER / MANAGER / TEAM_LEAD / SENIOR / JUNIOR" />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">REPORTING MANAGER</div>
+            <input [(ngModel)]="formModel.reportingManager" name="reportingManager" placeholder="Ananya Iyer" />
+          </div>
+        </div>
+
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">ASSIGNED PROJECT</div>
+            <input [(ngModel)]="formModel.projectName" name="projectName" placeholder="Core Banking Platform" required />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">PIPELINE STAGE</div>
+            <input [(ngModel)]="formModel.status" name="status" placeholder="INTERVIEW / OFFER_SENT / BGV_PENDING / DEPLOYED" />
+          </div>
+        </div>
+
+        <button type="button" (click)="wizardStep = 2" class="btn btn-primary btn-block" style="margin-top:8px;">
+          Next: Career &amp; Compensation
+        </button>
+      </div>
+
+      <!-- STEP 2: CAREER & COMPENSATION -->
+
+      <div *ngIf="wizardStep === 2">
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">EXPERIENCE (YEARS)</div>
+            <input [(ngModel)]="formModel.experienceYears" name="experienceYears" type="number" step="0.5" />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">READINESS PROGRESS (%)</div>
+            <input [(ngModel)]="formModel.onboardingProgress" name="onboardingProgress" type="number" min="0" max="100" />
+          </div>
+        </div>
+
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">PREVIOUS COMPANY</div>
+            <input [(ngModel)]="formModel.previousCompany" name="previousCompany" placeholder="Infosys / TCS" />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">PREVIOUS POSITION</div>
+            <input [(ngModel)]="formModel.previousRole" name="previousRole" placeholder="Systems Engineer" />
+          </div>
+        </div>
+
+        <div class="two-col-form">
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">CURRENT CTC</div>
+            <input [(ngModel)]="formModel.currentCtc" name="currentCtc" placeholder="12.5 LPA" />
+          </div>
+
+          <div class="field">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">OFFERED / EXPECTED CTC</div>
+            <input [(ngModel)]="formModel.expectedCtc" name="expectedCtc" placeholder="16.0 LPA" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="button" (click)="wizardStep = 1" class="btn btn-secondary">Back</button>
+          <button type="button" (click)="wizardStep = 3" class="btn btn-primary" style="flex:1;">
+            Next: Skills &amp; Certs
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: SKILLS & CERTIFICATIONS -->
+
+      <div *ngIf="wizardStep === 3">
+        <div class="field">
+          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">TECHNICAL SKILLS (COMMA-SEPARATED)</div>
+          <input [(ngModel)]="formModel.skills" name="skills" placeholder="Java, Spring Boot, Angular, PostgreSQL" />
+        </div>
+
+        <div class="field">
+          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">CERTIFICATIONS (COMMA-SEPARATED)</div>
+          <input [(ngModel)]="formModel.certifications" name="certifications" placeholder="AWS Certified Developer, Google Cloud GenAI" />
+        </div>
+
+        <div class="field">
+          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">ACHIEVEMENTS &amp; HIGHLIGHTS</div>
+          <textarea [(ngModel)]="formModel.achievements" name="achievements" rows="3" placeholder="Reduced API latency by 40%"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="button" (click)="wizardStep = 2" class="btn btn-secondary">Back</button>
+          <button type="submit" class="btn btn-primary" style="flex:1;">
+            {{ isEditMode ? 'Save Changes' : 'Complete Onboarding' }}
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- EMPLOYEE PROFILE DRAWER -->
+
+<div *ngIf="selectedCandidate" class="overlay" (click)="selectedCandidate = null">
+  <div class="drawer-box" (click)="$event.stopPropagation()">
+    <div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <span class="pill" [ngClass]="'pill-' + selectedCandidate.status">
+          {{ selectedCandidate.status.replace('_', ' ') }}
+        </span>
+
+        <div style="display:flex;gap:8px;">
+          <button *ngIf="canEdit" (click)="openEditWizard(selectedCandidate)" class="btn btn-secondary" style="padding:6px 12px;font-size:12px;">
+            Edit Profile
+          </button>
+          <button (click)="selectedCandidate = null" class="btn btn-secondary" style="padding:6px 10px;">Close</button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div class="avatar-circle" style="width:52px;height:52px;font-size:18px;">
+          {{ getInitials(selectedCandidate.fullName) }}
+        </div>
+
+        <div>
+          <h2 style="margin:0;font-size:20px;">{{ selectedCandidate.fullName }}</h2>
+          <div style="color:#4f46e5;font-weight:600;font-size:13px;">
+            {{ selectedCandidate.role }} ({{ selectedCandidate.seniorityLevel || 'SENIOR' }})
+          </div>
+          <span style="color:#64748b;font-size:12px;">{{ selectedCandidate.email }}</span>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc;padding:14px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:6px;">
+          <span>WORKSPACE ONBOARDING READINESS</span>
+          <span>{{ selectedCandidate.onboardingProgress || 25 }}%</span>
+        </div>
+        <div class="track" style="height:8px;">
+          <div class="fill" [style.width.%]="selectedCandidate.onboardingProgress || 25" style="background:#4f46e5"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;font-size:13px;">
+        <div>
+          <div style="color:#64748b;font-size:11px;font-weight:700;">DEPARTMENT</div>
+          <div style="font-weight:700;">{{ selectedCandidate.department || 'Engineering' }}</div>
+        </div>
+
+        <div>
+          <div style="color:#64748b;font-size:11px;font-weight:700;">REPORTING MANAGER</div>
+          <div style="font-weight:700;">{{ selectedCandidate.reportingManager || 'Not Assigned' }}</div>
+        </div>
+
+        <div>
+          <div style="color:#64748b;font-size:11px;font-weight:700;">EXPERIENCE</div>
+          <div style="font-weight:700;">{{ selectedCandidate.experienceYears || 0 }} Years</div>
+        </div>
+
+        <div>
+          <div style="color:#64748b;font-size:11px;font-weight:700;">CLIENT PROJECT</div>
+          <div style="font-weight:700;">{{ selectedCandidate.projectName }}</div>
+        </div>
+
+        <div>
+          <div style="color:#64748b;font-size:11px;font-weight:700;">PREVIOUS ORG</div>
+          <div style="font-weight:700;">
+            {{ selectedCandidate.previousCompany || 'N/A' }} ({{ selectedCandidate.previousRole || 'N/A' }})
+          </div>
+        </div>
+
+        <div>
+          <div style="color:#64748b;font-size:11px;font-weight:700;">COMPENSATION (CTC)</div>
+          <div style="font-weight:700;">
+            {{ selectedCandidate.currentCtc || 'N/A' }} to {{ selectedCandidate.expectedCtc || 'N/A' }}
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="selectedCandidate.skills" style="margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;">SKILLS &amp; STACK</div>
+        <div class="tag-wrap">
+          <span *ngFor="let sk of splitTags(selectedCandidate.skills)" class="skill-tag">{{ sk }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="selectedCandidate.certifications" style="margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;">CERTIFICATIONS</div>
+        <div class="tag-wrap">
+          <span *ngFor="let cert of splitTags(selectedCandidate.certifications)" class="cert-tag">{{ cert }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="selectedCandidate.achievements" style="background:#eef2ff;padding:12px;border-radius:10px;font-size:13px;color:#1e1b4b;margin-bottom:18px;">
+        <div style="font-size:11px;font-weight:700;color:#4f46e5;margin-bottom:4px;">KEY ACHIEVEMENTS</div>
+        {{ selectedCandidate.achievements }}
+      </div>
+
+      <div *ngIf="canEdit" style="margin-bottom:20px;">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;">UPDATE PIPELINE STAGE</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button *ngFor="let st of statuses"
+                  (click)="changeStatusDirect(selectedCandidate.id, st)"
+                  class="btn"
+                  [ngClass]="selectedCandidate.status === st ? 'btn-primary' : 'btn-secondary'"
+                  style="font-size:11px;padding:8px;">
+            {{ st.replace('_', ' ') }}
+          </button>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid #e2e8f0;padding-top:16px;margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px;">
+          HR &amp; MANAGER REVIEW TIMELINE
+        </div>
+
+        <div *ngIf="canEdit" style="display:flex;gap:8px;margin-bottom:12px;">
+          <input [(ngModel)]="newNoteType" placeholder="HR_REVIEW" style="width:130px;font-size:12px;" />
+          <input [(ngModel)]="newNoteContent" placeholder="Log feedback or status note..." style="font-size:13px;" />
+          <button type="button" (click)="submitNote()" class="btn btn-primary" style="padding:8px 14px;">Post</button>
+        </div>
+
+        <div *ngFor="let n of candidateNotes" style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
+            <span>{{ n.author }} ({{ n.noteType }})</span>
+            <span style="color:#64748b;font-weight:400;">{{ n.createdAt | date:'short' }}</span>
+          </div>
+          <div>{{ n.content }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="canEdit" style="border-top:1px solid #e2e8f0;padding-top:16px;">
+      <button (click)="deleteCandidate(selectedCandidate.id)" class="btn btn-block" style="background:#fef2f2;color:#dc2626;">
+        Remove Employee Record
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+
+<div *ngIf="toastMessage" class="toast">{{ toastMessage }}</div>
