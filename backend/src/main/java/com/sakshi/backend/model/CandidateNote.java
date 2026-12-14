@@ -15,9 +15,12 @@ public class CandidateNote {
 
     private Long candidateId;
     private String author;
-    private String noteType; // INTERVIEW_FEEDBACK, HR_REVIEW, BGV_UPDATE, PERFORMANCE
-    
-    @Column(length = 1000)
+    private String authorRole;
+
+    // HR_REVIEW, TRAINING_UPDATE, ASSESSMENT_REVIEW, DEPLOYMENT_UPDATE, OPERATIONAL_ISSUE
+    private String category;
+
+    @Column(length = 1500)
     private String content;
 
     private LocalDateTime createdAt = LocalDateTime.now();

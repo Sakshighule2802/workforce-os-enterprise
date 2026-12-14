@@ -1,687 +1,840 @@
-<div *ngIf="!token" class="landing-shell">
-  <header class="top-nav">
-    <div class="brand-lockup">
+<!-- PURE AUTHENTICATION ENTRY -->
+<div *ngIf="!token" class="auth-viewport">
+  <div class="auth-card">
+    <div class="brand-row">
       <div class="brand-mark">W</div>
-      <span>WorkforceOS</span>
+      <h1>WorkforceOS</h1>
     </div>
-    <div class="nav-pills">
-      <span class="nav-tag">Enterprise Edition</span>
-      <span class="nav-tag">v3.0 Cloud</span>
+
+    <p class="auth-sub">Hiring-to-Deployment &amp; Academy Operations System</p>
+
+    <div class="seg-tabs">
+      <button type="button" [class.active]="authMode === 'login'" (click)="authMode = 'login'; authError = ''">Sign In</button>
+      <button type="button" [class.active]="authMode === 'register'" (click)="authMode = 'register'; authError = ''">Register</button>
     </div>
-  </header>
 
-  <section class="hero-grid">
-    <div class="hero-copy">
-      <div class="eyebrow">AI-Powered Resource &amp; Talent Operations</div>
-      <h1>Manage your entire engineering org, hierarchy, and onboarding in one place.</h1>
-      <p>
-        Track employee career histories, compensation benchmarks, certifications, reporting lines, and workspace readiness with real-time executive analytics.
-      </p>
+    <form (ngSubmit)="authMode === 'login' ? login() : register()">
+      <div *ngIf="authMode === 'register'" class="f-group">
+        <div class="f-label">Full Name</div>
+        <input [(ngModel)]="regFullName" name="fullName" placeholder="Full Name" required />
+      </div>
 
-      <div class="feature-chips">
-        <div class="f-chip">
-          <strong>360-Degree Employee Dossiers</strong>
-          <span>Experience, compensation, past roles, skills, and certifications</span>
-        </div>
-        <div class="f-chip">
-          <strong>Organization Hierarchy Tree</strong>
-          <span>Structured HR, Manager, Lead, Senior, and Junior reporting lines</span>
-        </div>
-        <div class="f-chip">
-          <strong>Workspace Readiness Tracking</strong>
-          <span>Live onboarding progress bars and HR review timelines</span>
-        </div>
-        <div class="f-chip">
-          <strong>Executive AI Intelligence</strong>
-          <span>Automated PMO risk briefings and job-to-talent matching</span>
-        </div>
+      <div class="f-group">
+        <div class="f-label">Work Email</div>
+        <input [(ngModel)]="loginEmail" name="email" type="email" placeholder="name@company.com" required />
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">Password</div>
+        <input [(ngModel)]="loginPassword" name="password" type="password" placeholder="Enter password" required />
+      </div>
+
+      <div *ngIf="authMode === 'register'" class="f-group">
+        <div class="f-label">Operational Role</div>
+        <select [(ngModel)]="regRole" name="role">
+          <option *ngFor="let r of allRoles" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-sky btn-full" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Authenticating...' : (authMode === 'login' ? 'Sign In' : 'Create Account') }}
+      </button>
+    </form>
+
+    <div class="role-box">
+      <div class="role-box-title">Role-Based Sandbox Login</div>
+      <div class="role-grid">
+        <button type="button" (click)="quickLogin('admin@workforce.ai', 'admin123')" class="btn btn-frost">Admin Ops</button>
+        <button type="button" (click)="quickLogin('hr@workforce.ai', 'hr123')" class="btn btn-frost">HR / Recruitment</button>
+        <button type="button" (click)="quickLogin('training@workforce.ai', 'train123')" class="btn btn-frost">Training Lead</button>
+        <button type="button" (click)="quickLogin('viewer@workforce.ai', 'viewer123')" class="btn btn-frost">Read-Only Viewer</button>
       </div>
     </div>
 
-    <div class="auth-card">
-      <div class="auth-header">
-        <h2>{{ authMode === 'login' ? 'Sign in to WorkforceOS' : 'Create your workspace' }}</h2>
-        <p>{{ authMode === 'login' ? 'Enter your credentials or select a role preview.' : 'Set up your organization account in seconds.' }}</p>
-      </div>
-
-      <div class="segmented-control">
-        <button type="button" [class.active]="authMode === 'login'" (click)="authMode = 'login'">Sign In</button>
-        <button type="button" [class.active]="authMode === 'register'" (click)="authMode = 'register'">Create Account</button>
-      </div>
-
-      <form (ngSubmit)="authMode === 'login' ? login() : register()">
-        <div *ngIf="authMode === 'register'" class="field">
-          <label>Full Name</label>
-          <input [(ngModel)]="regFullName" name="fullName" placeholder="Sakshi Ghule" required />
-        </div>
-
-        <div class="field">
-          <label>Work Email</label>
-          <input [(ngModel)]="loginEmail" name="email" type="email" placeholder="name@company.com" required />
-        </div>
-
-        <div class="field">
-          <label>Password</label>
-          <input [(ngModel)]="loginPassword" name="password" type="password" placeholder="Enter password" required />
-        </div>
-
-        <div *ngIf="authMode === 'register'" class="field">
-          <label>Workspace Role</label>
-          <select [(ngModel)]="regRole" name="role">
-            <option value="PMO_ADMIN">PMO / HR Admin (Full Access)</option>
-            <option value="HIRING_MANAGER">Hiring Manager (Edit Access)</option>
-            <option value="VIEWER">Executive Stakeholder (Read-Only)</option>
-          </select>
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-block" [disabled]="isSubmitting">
-          {{ isSubmitting ? 'Authenticating...' : (authMode === 'login' ? 'Sign In' : 'Create Account') }}
-        </button>
-      </form>
-
-      <div class="instant-access">
-        <div class="instant-label">Role Sandbox Access</div>
-        <div class="instant-grid">
-          <button type="button" (click)="quickRoleLogin('ADMIN')" class="btn btn-role-admin" [disabled]="isSubmitting">
-            Admin Workspace
-          </button>
-          <button type="button" (click)="quickRoleLogin('VIEWER')" class="btn btn-role-viewer" [disabled]="isSubmitting">
-            Read-Only View
-          </button>
-        </div>
-      </div>
-
-      <div *ngIf="authError" class="alert-error">{{ authError }}</div>
-    </div>
-  </section>
+    <div *ngIf="authError" class="err-alert">{{ authError }}</div>
+  </div>
 </div>
 
-<div *ngIf="token" class="workspace">
-  <aside class="sidebar">
-    <div class="sidebar-header">
-      <div class="brand-mark">W</div>
-      <div class="sidebar-title">
-        <h2>WorkforceOS</h2>
-        <span class="role-tag">{{ userRole }}</span>
+<!-- DARK MATTE GLASS WORKSPACE -->
+<div *ngIf="token" class="shell">
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
+    <div class="side-head">
+      <div class="side-brand">
+        <div class="brand-mark">W</div>
+        <div *ngIf="!sidebarCollapsed">
+          <h2>WorkforceOS</h2>
+          <span class="role-pill">{{ userRole }}</span>
+        </div>
       </div>
+
+      <button type="button" (click)="sidebarCollapsed = !sidebarCollapsed" class="btn btn-frost" style="padding: 6px 10px;">
+        {{ sidebarCollapsed ? '»' : '«' }}
+      </button>
     </div>
 
-    <div class="nav-section-label">Operations</div>
-    <nav class="nav-list">
-      <button class="nav-item" [class.active]="activeTab === 'dashboard'" (click)="activeTab = 'dashboard'">Executive Overview</button>
-      <button class="nav-item" [class.active]="activeTab === 'org'" (click)="activeTab = 'org'">Organization Tree</button>
-      <button class="nav-item" [class.active]="activeTab === 'kanban'" (click)="activeTab = 'kanban'">Onboarding Pipeline</button>
-      <button class="nav-item" [class.active]="activeTab === 'directory'" (click)="activeTab = 'directory'">Employee Directory</button>
+    <div *ngIf="!sidebarCollapsed" class="nav-sec">Operations Modules</div>
 
-      <div class="nav-section-label">Intelligence &amp; Audit</div>
-      <button class="nav-item" [class.active]="activeTab === 'matcher'" (click)="activeTab = 'matcher'">AI Talent Matcher</button>
-      <button class="nav-item" [class.active]="activeTab === 'audit'" (click)="activeTab = 'audit'">Governance &amp; Audit</button>
+    <nav class="nav-menu">
+      <button class="nav-btn" [class.active]="activeTab === 'mis'" (click)="activeTab = 'mis'">
+        <span>01</span><span *ngIf="!sidebarCollapsed">MIS &amp; Analytics</span>
+      </button>
+
+      <button class="nav-btn" [class.active]="activeTab === 'recruitment'" (click)="activeTab = 'recruitment'">
+        <span>02</span><span *ngIf="!sidebarCollapsed">Hiring &amp; Candidates</span>
+      </button>
+
+      <button class="nav-btn" [class.active]="activeTab === 'training'" (click)="activeTab = 'training'">
+        <span>03</span><span *ngIf="!sidebarCollapsed">Academy Training</span>
+      </button>
+
+      <button class="nav-btn" [class.active]="activeTab === 'assessment'" (click)="activeTab = 'assessment'">
+        <span>04</span><span *ngIf="!sidebarCollapsed">Assessments &amp; Gates</span>
+      </button>
+
+      <button class="nav-btn" [class.active]="activeTab === 'deployment'" (click)="activeTab = 'deployment'">
+        <span>05</span><span *ngIf="!sidebarCollapsed">Deployment Readiness</span>
+      </button>
+
+      <button class="nav-btn" [class.active]="activeTab === 'ai'" (click)="activeTab = 'ai'">
+        <span>06</span><span *ngIf="!sidebarCollapsed">AI Allocation Matcher</span>
+      </button>
+
+      <button class="nav-btn" [class.active]="activeTab === 'audit'" (click)="activeTab = 'audit'">
+        <span>07</span><span *ngIf="!sidebarCollapsed">Audit &amp; Governance</span>
+      </button>
     </nav>
 
-    <div class="sidebar-bottom">
-      <div class="profile-pill">
-        <div class="profile-meta">
-          <div class="avatar-sm">{{ getInitials(userName) }}</div>
-          <div class="profile-name">{{ userName }}</div>
+    <div class="side-foot">
+      <div class="user-box">
+        <div class="avatar">{{ getInitials(userName) }}</div>
+        <div *ngIf="!sidebarCollapsed" style="overflow: hidden;">
+          <div style="font-size: 12px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            {{ userName }}
+          </div>
+          <div style="font-size: 10px; color: #6ee7b7;">Authenticated</div>
         </div>
-        <button (click)="logout()" class="btn btn-signout">Sign Out</button>
       </div>
+
+      <button type="button" (click)="logout()" class="logout-btn">
+        {{ sidebarCollapsed ? 'Exit' : 'Log Out' }}
+      </button>
     </div>
   </aside>
 
-  <div class="content-wrap">
-    <div *ngIf="!canEdit" class="readonly-strip">
-      <strong>Read-Only Session:</strong> You are viewing organization records with stakeholder permissions.
-    </div>
-
+  <div class="main-area">
     <header class="topbar">
-      <div class="topbar-title">
+      <div>
         <h1>
-          {{ activeTab === 'dashboard' ? 'Executive Overview' :
-             activeTab === 'org' ? 'Organization Hierarchy' :
-             activeTab === 'kanban' ? 'Onboarding Pipeline' :
-             activeTab === 'directory' ? 'Employee Directory' :
-             activeTab === 'matcher' ? 'AI Talent Matcher' : 'Governance & Audit Trail' }}
+          {{
+            activeTab === 'mis' ? 'Operational MIS Dashboard' :
+            activeTab === 'recruitment' ? 'Recruitment & Candidate Lifecycle' :
+            activeTab === 'training' ? 'Academy Training & Batch Operations' :
+            activeTab === 'assessment' ? 'Technical Assessment & Retake Gates' :
+            activeTab === 'deployment' ? 'Deployment Readiness & Allocation' :
+            activeTab === 'ai' ? 'AI Resource Allocation Matcher' :
+            'System Audit & Governance Log'
+          }}
         </h1>
-        <span>Enterprise Resource &amp; People Operations</span>
+        <span>End-to-End Candidate &amp; Trainee Lifecycle Operations</span>
       </div>
 
-      <div class="topbar-actions">
-        <button (click)="exportCsv()" class="btn btn-secondary">Export CSV</button>
-        <button *ngIf="canEdit" (click)="openCreateWizard()" class="btn btn-primary">+ Add Employee</button>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" (click)="refreshAll()" class="btn btn-frost">Sync Data</button>
+        <button *ngIf="canManageHiring" type="button" (click)="showRegisterModal = true" class="btn btn-sky">+ Register Candidate</button>
       </div>
     </header>
 
-    <main class="page-body animate-in">
+    <div class="scroll-body">
 
-      <!-- EXECUTIVE DASHBOARD -->
-
-      <div *ngIf="activeTab === 'dashboard'">
-        <div class="kpi-row">
-          <div class="stat-card">
-            <div class="stat-top"><span class="stat-label">TOTAL HEADCOUNT</span></div>
-            <div class="stat-val">{{ candidates.length }}</div>
-            <div class="stat-foot">Active tracked employees</div>
+      <!-- MODULE 1: REAL-TIME MIS DASHBOARD -->
+      <div *ngIf="activeTab === 'mis' && misData">
+        <div class="kpi-grid">
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Total Registered</div>
+            <div class="kpi-val">{{ misData.kpis.totalRegistered }}</div>
+            <div class="kpi-desc">All cohorts</div>
           </div>
 
-          <div class="stat-card">
-            <div class="stat-top"><span class="stat-label">DEPLOYED</span></div>
-            <div class="stat-val" style="color:#059669;">{{ getByStatus('DEPLOYED').length }}</div>
-            <div class="stat-foot">{{ getPercentage('DEPLOYED') }}% billable readiness</div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Selected / Confirmed</div>
+            <div class="kpi-val" style="color: #6ee7b7;">{{ misData.kpis.selected }}</div>
+            <div class="kpi-desc">Ready for batching</div>
           </div>
 
-          <div class="stat-card">
-            <div class="stat-top"><span class="stat-label">WORKSPACE READINESS</span></div>
-            <div class="stat-val" style="color:#4f46e5;">{{ averageProgress }}%</div>
-            <div class="stat-foot">Average onboarding completion</div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">In Training</div>
+            <div class="kpi-val" style="color: #7dd3fc;">{{ misData.kpis.inTraining }}</div>
+            <div class="kpi-desc">Active trainees</div>
           </div>
 
-          <div class="stat-card">
-            <div class="stat-top"><span class="stat-label">BGV &amp; OFFER QUEUE</span></div>
-            <div class="stat-val" style="color:#d97706;">{{ getByStatus('BGV_PENDING').length + getByStatus('OFFER_SENT').length }}</div>
-            <div class="stat-foot">Awaiting verification or acceptance</div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Training Completed</div>
+            <div class="kpi-val">{{ misData.kpis.trainingCompleted }}</div>
+            <div class="kpi-desc">Eligible for assessment</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Assessment Pending</div>
+            <div class="kpi-val" style="color: #fcd34d;">{{ misData.kpis.assessmentPending }}</div>
+            <div class="kpi-desc">Awaiting gate exam</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Assessment Passed</div>
+            <div class="kpi-val" style="color: #34d399;">{{ misData.kpis.assessmentPassed }}</div>
+            <div class="kpi-desc">Cleared evaluation</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Assessment Failed</div>
+            <div class="kpi-val" style="color: #fca5a5;">{{ misData.kpis.assessmentFailed }}</div>
+            <div class="kpi-desc">Max attempts exhausted</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Deployment Ready</div>
+            <div class="kpi-val" style="color: #6ee7b7;">{{ misData.kpis.deploymentReady }}</div>
+            <div class="kpi-desc">Verified &amp; approved</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Awaiting Deployment</div>
+            <div class="kpi-val" style="color: #fcd34d;">{{ misData.kpis.awaitingDeployment }}</div>
+            <div class="kpi-desc">Pending project allocation</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">Total Deployed</div>
+            <div class="kpi-val" style="color: #34d399;">{{ misData.kpis.totalDeployed }}</div>
+            <div class="kpi-desc">Allocated to client</div>
+          </div>
+
+          <div class="glass-panel kpi-card">
+            <div class="kpi-title">On Hold</div>
+            <div class="kpi-val" style="color: #fca5a5;">{{ misData.kpis.onHold }}</div>
+            <div class="kpi-desc">Operational blockers</div>
           </div>
         </div>
 
-        <div class="two-col-grid">
-          <div class="card-box">
-            <div class="card-head">
+        <div class="two-grid">
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
               <div>
-                <h3>Pipeline Stage Distribution</h3>
-                <p>Headcount breakdown across onboarding milestones</p>
+                <h3>Candidate Lifecycle Distribution</h3>
+                <p>Live counts across operational states</p>
               </div>
             </div>
 
-            <div class="metric-list">
-              <div *ngFor="let st of statuses" class="metric-row">
-                <div class="metric-meta">
-                  <span>{{ st.replace('_', ' ') }}</span>
-                  <span>{{ getByStatus(st).length }} ({{ getPercentage(st) }}%)</span>
-                </div>
-                <div class="track">
-                  <div class="fill" [style.width.%]="getPercentage(st)" [style.background]="getBarColor(st)"></div>
-                </div>
+            <div *ngFor="let key of objectKeys(misData.lifecycleDistribution)" style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px;">
+                <span>{{ key.replace('_', ' ') }}</span>
+                <span>{{ misData.lifecycleDistribution[key] }}</span>
+              </div>
+
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="(misData.lifecycleDistribution[key] / (misData.kpis.totalRegistered || 1)) * 100"></div>
               </div>
             </div>
           </div>
 
-          <div class="card-box">
-            <div class="card-head">
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
               <div>
-                <h3>Executive AI Briefing</h3>
-                <p>Automated leadership risk &amp; readiness analysis</p>
+                <h3>Gemini Operations Briefing</h3>
+                <p>Executive synthesis of bottlenecks &amp; readiness</p>
               </div>
-              <button (click)="generateAiReport()" [disabled]="isLoadingAi" class="btn btn-ai-glow">
+
+              <button type="button" (click)="generateAiBriefing()" [disabled]="isLoadingAi" class="btn metallic-btn">
                 {{ isLoadingAi ? 'Analyzing...' : 'Generate Briefing' }}
               </button>
             </div>
 
-            <div *ngIf="!aiSummary" style="padding:28px;text-align:center;color:#94a3b8;font-size:13px;border:1px dashed #cbd5e1;border-radius:12px;">
-              Select <strong>Generate Briefing</strong> to analyze current organization records.
+            <div *ngIf="!aiSummary" style="padding: 22px; text-align: center; color: #94a3b8; font-size: 13px; border: 1px dashed rgba(110, 231, 183, 0.3); border-radius: 12px;">
+              Click <strong>Generate Briefing</strong> to evaluate current training, assessment, and deployment queues.
             </div>
-            <div *ngIf="aiSummary" class="ai-result-card">{{ aiSummary }}</div>
+
+            <div *ngIf="aiSummary" class="ai-box">{{ aiSummary }}</div>
+          </div>
+        </div>
+
+        <div class="glass-panel panel-pad" style="margin-top: 20px;">
+          <div class="panel-head">
+            <div>
+              <h3>Training Batch Progress</h3>
+              <p>Cohort completion &amp; schedule tracking</p>
+            </div>
+          </div>
+
+          <div *ngIf="misData.batchProgress.length === 0" style="font-size: 13px; color: #94a3b8;">
+            No training batches created yet.
+          </div>
+
+          <div *ngFor="let b of misData.batchProgress" style="margin-bottom: 14px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong>{{ b.batchName }} ({{ b.technology }})</strong>
+              <span>{{ b.avgCompletion }}%</span>
+            </div>
+
+            <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
+              Trainer: {{ b.trainer }} • Trainees: {{ b.traineeCount }} • End: {{ b.expectedEndDate }}
+            </div>
+
+            <div class="bar-track">
+              <div class="bar-fill" [style.width.%]="b.avgCompletion"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel panel-pad" style="margin-top: 20px;">
+          <div class="panel-head">
+            <div>
+              <h3>Actionable Bottleneck Queues</h3>
+              <p>Candidates requiring immediate operational attention</p>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <strong>Awaiting Assessment ({{ misData.actionQueues.awaitingAssessment.length }}):</strong>
+            <span *ngFor="let c of misData.actionQueues.awaitingAssessment" (click)="openDossier(c.id)" style="cursor: pointer; color: #6ee7b7; margin-left: 6px; text-decoration: underline;">
+              {{ c.fullName }}
+            </span>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <strong>Delayed Training ({{ misData.actionQueues.delayedTraining.length }}):</strong>
+            <span *ngFor="let c of misData.actionQueues.delayedTraining" (click)="openDossier(c.id)" style="cursor: pointer; color: #fcd34d; margin-left: 6px; text-decoration: underline;">
+              {{ c.fullName }}
+            </span>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <strong>Failed / Retake Required ({{ misData.actionQueues.failedAssessments.length }}):</strong>
+            <span *ngFor="let c of misData.actionQueues.failedAssessments" (click)="openDossier(c.id)" style="cursor: pointer; color: #fca5a5; margin-left: 6px; text-decoration: underline;">
+              {{ c.fullName }}
+            </span>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <strong>Awaiting Deployment ({{ misData.actionQueues.awaitingDeployment.length }}):</strong>
+            <span *ngFor="let c of misData.actionQueues.awaitingDeployment" (click)="openDossier(c.id)" style="cursor: pointer; color: #7dd3fc; margin-left: 6px; text-decoration: underline;">
+              {{ c.fullName }}
+            </span>
+          </div>
+
+          <div>
+            <strong>Operational Review / On Hold ({{ misData.actionQueues.operationalReview.length }}):</strong>
+            <span *ngFor="let c of misData.actionQueues.operationalReview" (click)="openDossier(c.id)" style="cursor: pointer; color: #fca5a5; margin-left: 6px; text-decoration: underline;">
+              {{ c.fullName }}
+            </span>
           </div>
         </div>
       </div>
 
-      <!-- ORGANIZATION HIERARCHY -->
+      <!-- MODULE 2: HIRING & CANDIDATES -->
+      <div *ngIf="activeTab === 'recruitment'" class="glass-panel panel-pad">
+        <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+          <input [(ngModel)]="searchQuery" placeholder="Search by name, candidate ID, role, or technology..." style="flex: 1; min-width: 220px;" />
 
-      <div *ngIf="activeTab === 'org'">
-        <div *ngIf="candidates.length === 0" class="card-box" style="text-align:center;padding:48px;">
-          <h3 style="margin:0 0 8px;">No Organization Records Yet</h3>
-          <p style="color:#64748b;margin:0 0 20px;">Add your HR partners, managers, team leads, and engineers to build the reporting hierarchy.</p>
-          <button *ngIf="canEdit" (click)="openCreateWizard()" class="btn btn-primary">+ Add First Employee</button>
-        </div>
-
-        <div *ngFor="let tier of seniorityTiers" class="org-tier">
-          <div class="org-tier-title">{{ tier.replace('_', ' ') }} ({{ getBySeniority(tier).length }})</div>
-
-          <div *ngIf="getBySeniority(tier).length === 0" style="font-size:13px;color:#94a3b8;padding:8px 0;">
-            No employees assigned at this tier.
-          </div>
-
-          <div class="org-cards-grid">
-            <div *ngFor="let c of getBySeniority(tier)" class="org-node" (click)="inspectCandidate(c)">
-              <div class="k-card-top">
-                <div class="avatar-circle">{{ getInitials(c.fullName) }}</div>
-                <div>
-                  <div style="font-weight:700;font-size:14px;">{{ c.fullName }}</div>
-                  <div style="font-size:12px;color:#4f46e5;font-weight:600;">{{ c.role }}</div>
-                </div>
-              </div>
-
-              <div style="font-size:12px;color:#64748b;margin-bottom:6px;">
-                Dept: <strong>{{ c.department || 'Engineering' }}</strong> • Exp: <strong>{{ c.experienceYears || 0 }} yrs</strong>
-              </div>
-
-              <div style="font-size:12px;color:#475569;margin-bottom:10px;">
-                Reports to: <strong>{{ c.reportingManager || 'Executive Leadership' }}</strong>
-              </div>
-
-              <div class="track" style="height:6px;">
-                <div class="fill" [style.width.%]="c.onboardingProgress || 25" style="background:#4f46e5"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ONBOARDING KANBAN -->
-
-      <div *ngIf="activeTab === 'kanban'" class="kanban-grid">
-        <div *ngFor="let st of statuses" class="k-column">
-          <div class="k-col-head">
-            <span class="pill" [ngClass]="'pill-' + st">{{ st.replace('_', ' ') }}</span>
-            <span class="k-count">{{ getByStatus(st).length }}</span>
-          </div>
-
-          <div *ngFor="let c of getByStatus(st)" class="k-card" (click)="inspectCandidate(c)">
-            <div class="k-card-top">
-              <div class="avatar-circle">{{ getInitials(c.fullName) }}</div>
-              <div>
-                <div style="font-weight:700;font-size:14px;">{{ c.fullName }}</div>
-                <div style="color:#64748b;font-size:11px;">{{ c.seniorityLevel || 'SENIOR' }} • {{ c.experienceYears || 0 }} yrs</div>
-              </div>
-            </div>
-
-            <p class="k-role">{{ c.role }}</p>
-            <p class="k-proj">Project: {{ c.projectName }}</p>
-
-            <div class="tag-wrap">
-              <span *ngFor="let sk of splitTags(c.skills).slice(0, 3)" class="skill-tag">{{ sk }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- EMPLOYEE DIRECTORY -->
-
-      <div *ngIf="activeTab === 'directory'" class="card-box">
-        <div class="toolbar">
-          <input [(ngModel)]="searchQuery" placeholder="Search by name, role, skill, previous company, or project..." class="search-box" />
-
-          <select [(ngModel)]="statusFilter" style="width:210px;">
-            <option value="ALL">All Pipeline Stages</option>
-            <option *ngFor="let st of statuses" [value]="st">{{ st.replace('_', ' ') }}</option>
+          <select [(ngModel)]="stageFilter" style="width: 220px;">
+            <option value="ALL">All Lifecycle Stages</option>
+            <option value="REGISTERED">REGISTERED</option>
+            <option value="SCREENING">SCREENING</option>
+            <option value="HIRING_CONFIRMED">HIRING_CONFIRMED</option>
+            <option value="TRAINING_IN_PROGRESS">TRAINING_IN_PROGRESS</option>
+            <option value="ASSESSMENT">ASSESSMENT</option>
+            <option value="DEPLOYMENT_READINESS_REVIEW">DEPLOYMENT_READINESS_REVIEW</option>
+            <option value="DEPLOYMENT_PENDING">DEPLOYMENT_PENDING</option>
+            <option value="DEPLOYED">DEPLOYED</option>
+            <option value="ON_HOLD">ON_HOLD</option>
           </select>
         </div>
 
-        <div *ngIf="filteredCandidates.length === 0" style="text-align:center;padding:40px;color:#64748b;">
-          No matching records found. Click <strong>+ Add Employee</strong> to create a profile.
-        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div *ngFor="let c of filteredCandidates" style="display: grid; grid-template-columns: 1.8fr 1.3fr 1.2fr 1.2fr auto; gap: 12px; align-items: center; padding: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;">
+            <div (click)="openDossier(c.id)" style="cursor: pointer;">
+              <div style="font-weight: 800; font-size: 14px; color: #ffffff;">
+                {{ c.fullName }}
+                <span style="font-size: 11px; color: #6ee7b7;">({{ c.candidateCode }})</span>
+              </div>
+              <div style="font-size: 12px; color: #94a3b8;">{{ c.email }} • Batch: {{ c.hiringBatch || 'General' }}</div>
+            </div>
 
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <div *ngFor="let c of filteredCandidates" (click)="inspectCandidate(c)"
-               style="display:grid;grid-template-columns:2fr 1.5fr 1.2fr 1fr 1fr 0.8fr;align-items:center;padding:14px;border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;background:#fff;">
+            <div>
+              <div style="font-weight: 700; font-size: 13px; color: #f1f5f9;">{{ c.hiringRole }}</div>
+              <div style="font-size: 11px; color: #7dd3fc;">{{ c.technologyCategory }}</div>
+            </div>
 
-            <div class="person-cell">
-              <div class="avatar-circle">{{ getInitials(c.fullName) }}</div>
-              <div>
-                <div style="font-weight:700;">{{ c.fullName }}</div>
-                <div style="font-size:12px;color:#64748b;">{{ c.previousCompany ? 'Ex-' + c.previousCompany : c.email }}</div>
+            <div>
+              <span class="badge b-info">{{ c.lifecycleStage }}</span>
+              <div style="font-size: 11px; color: #94a3b8; margin-top: 3px;">
+                Train: {{ c.trainingStatus }} | Exam: {{ c.assessmentStatus }}
               </div>
             </div>
 
             <div>
-              <div style="font-weight:600;font-size:13px;">{{ c.role }}</div>
-              <div style="font-size:11px;color:#64748b;">{{ c.seniorityLevel }} • {{ c.experienceYears || 0 }} yrs</div>
+              <select *ngIf="canManageHiring" [ngModel]="c.recruitmentStatus" (ngModelChange)="updateRecruitmentStatus(c.id, $event)" style="font-size: 12px; padding: 7px;">
+                <option *ngFor="let rs of recruitmentStatuses" [value]="rs">{{ rs }}</option>
+              </select>
+              <span *ngIf="!canManageHiring" class="badge b-ok">{{ c.recruitmentStatus }}</span>
             </div>
 
-            <div style="font-size:13px;color:#334155;">{{ c.projectName }}</div>
-
-            <div>
-              <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">{{ c.onboardingProgress || 25 }}% Ready</div>
-              <div class="track" style="height:6px;">
-                <div class="fill" [style.width.%]="c.onboardingProgress || 25" style="background:#4f46e5"></div>
-              </div>
-            </div>
-
-            <div>
-              <span class="pill" [ngClass]="'pill-' + c.status">{{ c.status.replace('_', ' ') }}</span>
-            </div>
-
-            <div style="text-align:right;">
-              <button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;">Open Dossier</button>
-            </div>
+            <button type="button" (click)="openDossier(c.id)" class="btn btn-frost" style="padding: 7px 12px; font-size: 12px;">Dossier</button>
           </div>
         </div>
       </div>
 
-      <!-- AI TALENT MATCHER -->
+      <!-- MODULE 3: ACADEMY TRAINING -->
+      <div *ngIf="activeTab === 'training'">
+        <div *ngIf="canManageTraining" class="two-grid">
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h3>Create Training Batch</h3>
+                <p>Define cohort schedule &amp; technology track</p>
+              </div>
+            </div>
 
-      <div *ngIf="activeTab === 'matcher'" class="card-box">
-        <div class="card-head">
-          <div>
-            <h3>AI Job-to-Candidate Allocation Engine</h3>
-            <p>Enter a client job specification to rank matching employees by skills and experience</p>
+            <div class="two-col">
+              <div class="f-group">
+                <div class="f-label">Batch Name *</div>
+                <input [(ngModel)]="newBatch.batchName" placeholder="JAVA-FSD-2026-B1" />
+              </div>
+
+              <div class="f-group">
+                <div class="f-label">Technology Track *</div>
+                <select [(ngModel)]="newBatch.technology">
+                  <option *ngFor="let t of techOptions" [value]="t">{{ t }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="f-group">
+                <div class="f-label">Lead Trainer *</div>
+                <input [(ngModel)]="newBatch.trainer" placeholder="Trainer Name" />
+              </div>
+
+              <div class="f-group">
+                <div class="f-label">Expected End Date</div>
+                <input [(ngModel)]="newBatch.expectedEndDate" type="date" />
+              </div>
+            </div>
+
+            <button type="button" (click)="createBatch()" class="btn btn-sky">Create Batch</button>
+          </div>
+
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h3>Assign Candidate to Batch</h3>
+                <p>Only SELECTED / OFFER_ACCEPTED candidates eligible</p>
+              </div>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Select Candidate</div>
+              <select [(ngModel)]="assignBatchForm.candidateId">
+                <option [ngValue]="0">-- Choose Candidate --</option>
+                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} ({{ c.recruitmentStatus }})</option>
+              </select>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Select Training Batch</div>
+              <select [(ngModel)]="assignBatchForm.batchId">
+                <option [ngValue]="0">-- Choose Batch --</option>
+                <option *ngFor="let b of batches" [ngValue]="b.id">{{ b.batchName }} ({{ b.technology }})</option>
+              </select>
+            </div>
+
+            <button type="button" (click)="assignCandidateToBatch()" class="btn btn-sky">Assign to Cohort</button>
           </div>
         </div>
 
-        <textarea [(ngModel)]="jobDescription" rows="4" placeholder="Paste client Job Description here..."></textarea>
+        <div *ngIf="canManageTraining" class="glass-panel panel-pad" style="margin-top: 20px;">
+          <div class="panel-head">
+            <div>
+              <h3>Update Trainee Attendance &amp; Completion</h3>
+              <p>Completion requires 100% progress &amp; minimum 75% attendance</p>
+            </div>
+          </div>
 
-        <button (click)="runAiJobMatcher()" [disabled]="isMatchingAi" class="btn btn-ai-glow" style="margin-top:14px;">
-          {{ isMatchingAi ? 'Evaluating Talent Pool...' : 'Rank Matching Talent' }}
+          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr auto; gap: 10px; align-items: end;">
+            <div>
+              <div class="f-label">Trainee Record</div>
+              <select [(ngModel)]="trainingUpdateForm.trainingId">
+                <option [ngValue]="0">-- Select Trainee --</option>
+                <option *ngFor="let t of trainings" [ngValue]="t.id">{{ t.candidateName }} - {{ t.batchName }} ({{ t.status }})</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="f-label">Attendance %</div>
+              <input [(ngModel)]="trainingUpdateForm.attendancePercentage" type="number" min="0" max="100" />
+            </div>
+
+            <div>
+              <div class="f-label">Completion %</div>
+              <input [(ngModel)]="trainingUpdateForm.completionPercentage" type="number" min="0" max="100" />
+            </div>
+
+            <div>
+              <div class="f-label">Status</div>
+              <select [(ngModel)]="trainingUpdateForm.status">
+                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                <option value="BEHIND_SCHEDULE">BEHIND_SCHEDULE</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="DROPPED">DROPPED</option>
+              </select>
+            </div>
+
+            <button type="button" (click)="updateTrainingRecord()" class="btn btn-sky">Save Progress</button>
+          </div>
+        </div>
+
+        <div class="glass-panel panel-pad" style="margin-top: 20px;">
+          <div class="panel-head">
+            <div><h3>Active Trainee Roster</h3></div>
+          </div>
+
+          <div *ngFor="let t of trainings" style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px;">
+            <span style="font-weight: 700; color: #ffffff;">{{ t.candidateName }}</span>
+            <span>{{ t.batchName }} ({{ t.technology }})</span>
+            <span>Attendance: {{ t.attendancePercentage }}%</span>
+            <span>Progress: {{ t.completionPercentage }}%</span>
+            <span class="badge b-info">{{ t.status }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE 4: ASSESSMENTS -->
+      <div *ngIf="activeTab === 'assessment'">
+        <div *ngIf="canManageAssessment" class="two-grid">
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h3>Schedule Gate Assessment</h3>
+                <p>Requires COMPLETED training status</p>
+              </div>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Candidate</div>
+              <select [(ngModel)]="scheduleAssessmentForm.candidateId">
+                <option [ngValue]="0">-- Choose Candidate --</option>
+                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} (Training: {{ c.trainingStatus }})</option>
+              </select>
+            </div>
+
+            <div class="two-col">
+              <div class="f-group">
+                <div class="f-label">Assessment Type</div>
+                <input [(ngModel)]="scheduleAssessmentForm.assessmentType" />
+              </div>
+
+              <div class="f-group">
+                <div class="f-label">Pass Criteria (%)</div>
+                <input [(ngModel)]="scheduleAssessmentForm.passPercentage" type="number" />
+              </div>
+            </div>
+
+            <button type="button" (click)="scheduleAssessment()" class="btn btn-sky">Schedule Exam</button>
+          </div>
+
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h3>Record Assessment Score</h3>
+                <p>Auto-computes PASSED, RETAKE_REQUIRED, or FAILED</p>
+              </div>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Scheduled Assessment</div>
+              <select [(ngModel)]="evaluateAssessmentForm.assessmentId">
+                <option [ngValue]="0">-- Choose Assessment --</option>
+                <option *ngFor="let a of assessments" [ngValue]="a.id">{{ a.candidateName }} - {{ a.assessmentType }} (Attempt #{{ a.retakeCount + 1 }})</option>
+              </select>
+            </div>
+
+            <div class="two-col">
+              <div class="f-group">
+                <div class="f-label">Score Achieved</div>
+                <input [(ngModel)]="evaluateAssessmentForm.score" type="number" />
+              </div>
+
+              <div class="f-group">
+                <div class="f-label">Evaluator Remarks</div>
+                <input [(ngModel)]="evaluateAssessmentForm.remarks" placeholder="Strong API design" />
+              </div>
+            </div>
+
+            <button type="button" (click)="evaluateAssessment()" class="btn btn-sky">Submit Evaluation</button>
+          </div>
+        </div>
+
+        <div class="glass-panel panel-pad" style="margin-top: 20px;">
+          <div class="panel-head">
+            <div><h3>Assessment Records</h3></div>
+          </div>
+
+          <div *ngFor="let a of assessments" style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px;">
+            <span>{{ a.candidateName }}</span>
+            <span>{{ a.assessmentType }}</span>
+            <span>Score: {{ a.score !== null ? a.score + '/' + a.maxScore : 'Pending' }}</span>
+            <span>Retakes: {{ a.retakeCount }}</span>
+            <span class="badge" [ngClass]="a.resultStatus === 'PASSED' ? 'b-ok' : 'b-warn'">{{ a.resultStatus }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE 5: DEPLOYMENT READINESS -->
+      <div *ngIf="activeTab === 'deployment'">
+        <div *ngIf="canManageDeployment" class="two-grid">
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h3>Verify Deployment Readiness Gate</h3>
+                <p>Confirm documentation &amp; operational clearance</p>
+              </div>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Candidate (Must have PASSED Assessment)</div>
+              <select [(ngModel)]="readinessForm.candidateId">
+                <option [ngValue]="0">-- Select Candidate --</option>
+                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} (Exam: {{ c.assessmentStatus }})</option>
+              </select>
+            </div>
+
+            <div class="f-group">
+              <label style="display: flex; gap: 10px; align-items: center;">
+                <input type="checkbox" [(ngModel)]="readinessForm.documentationVerified" style="width: auto;" />
+                Documentation Verified
+              </label>
+            </div>
+
+            <div class="f-group">
+              <label style="display: flex; gap: 10px; align-items: center;">
+                <input type="checkbox" [(ngModel)]="readinessForm.operationalApproved" style="width: auto;" />
+                Operational Approval Granted
+              </label>
+            </div>
+
+            <button type="button" (click)="verifyReadiness()" class="btn btn-sky">Approve Readiness</button>
+          </div>
+
+          <div class="glass-panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h3>Execute Final Client Deployment</h3>
+                <p>Allocate READY_FOR_DEPLOYMENT candidate to project</p>
+              </div>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Ready Candidate</div>
+              <select [(ngModel)]="deployForm.candidateId">
+                <option [ngValue]="0">-- Select Candidate --</option>
+                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} ({{ c.readinessStatus }})</option>
+              </select>
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Allocated Project *</div>
+              <input [(ngModel)]="deployForm.allocatedProject" placeholder="HSBC Core Payments" />
+            </div>
+
+            <div class="f-group">
+              <div class="f-label">Business Unit</div>
+              <input [(ngModel)]="deployForm.businessUnit" placeholder="BFSI Cloud" />
+            </div>
+
+            <button type="button" (click)="executeDeployment()" class="btn metallic-btn">Confirm Deployment</button>
+          </div>
+        </div>
+
+        <div class="glass-panel panel-pad" style="margin-top: 20px;">
+          <div class="panel-head">
+            <div><h3>Deployment Pipeline Status</h3></div>
+          </div>
+
+          <div *ngFor="let c of candidates" style="display: grid; grid-template-columns: 1.5fr 1.3fr 1.2fr 1.2fr auto; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; align-items: center;">
+            <span>{{ c.fullName }}</span>
+            <span>{{ c.hiringRole }}</span>
+            <span>Readiness: {{ c.readinessStatus }}</span>
+            <span class="badge" [ngClass]="c.deploymentStatus === 'DEPLOYED' ? 'b-ok' : 'b-warn'">{{ c.deploymentStatus }}</span>
+            <button type="button" (click)="openDossier(c.id)" class="btn btn-frost" style="padding: 6px 10px; font-size: 11px;">Inspect</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE 6: AI ALLOCATION MATCHER -->
+      <div *ngIf="activeTab === 'ai'" class="glass-panel panel-pad">
+        <div class="panel-head">
+          <div>
+            <h3>AI Project Allocation &amp; Readiness Matcher</h3>
+            <p>Evaluate undeployed candidates against client project requirements</p>
+          </div>
+        </div>
+
+        <textarea [(ngModel)]="projectRequirement" rows="4" placeholder="Describe client project stack, role, and urgency..."></textarea>
+
+        <button type="button" (click)="runAiMatcher()" [disabled]="isMatchingAi" class="btn metallic-btn" style="margin-top: 12px;">
+          {{ isMatchingAi ? 'Evaluating Candidates...' : 'Match Available Talent' }}
         </button>
 
-        <div *ngIf="aiMatchResult" class="ai-result-card">{{ aiMatchResult }}</div>
+        <div *ngIf="aiMatchResult" class="ai-box" style="margin-top: 16px;">
+          {{ aiMatchResult }}
+        </div>
       </div>
 
-      <!-- GOVERNANCE & AUDIT -->
-
-      <div *ngIf="activeTab === 'audit'" class="card-box">
-        <div class="card-head">
+      <!-- MODULE 7: AUDIT & GOVERNANCE -->
+      <div *ngIf="activeTab === 'audit'" class="glass-panel panel-pad">
+        <div class="panel-head">
           <div>
-            <h3>Governance &amp; Audit Log</h3>
-            <p>Immutable compliance record of all workspace updates</p>
+            <h3>Immutable System Audit Trail</h3>
+            <p>Tracks user, timestamp, entity, and operational reason for every change</p>
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <div *ngFor="let log of auditLogs"
-               style="display:grid;grid-template-columns:1.2fr 1fr 2.5fr;align-items:center;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;">
-            <div style="color:#64748b;">{{ log.timestamp | date:'medium' }}</div>
-            <div><span class="pill pill-INTERVIEW">{{ log.action }}</span></div>
-            <div style="font-weight:500;">{{ log.details }}</div>
-          </div>
+        <div *ngFor="let log of auditLogs" style="display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 2fr; gap: 10px; padding: 11px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12px;">
+          <span>{{ log.timestamp | date:'medium' }}</span>
+          <span>{{ log.action }}</span>
+          <span>{{ log.performedBy }}</span>
+          <span>
+            {{ log.details }}
+            <span *ngIf="log.reason" style="color: #6ee7b7;">({{ log.reason }})</span>
+          </span>
         </div>
       </div>
 
-    </main>
+    </div>
   </div>
 </div>
 
-<!-- EMPLOYEE ONBOARDING WIZARD -->
-
-<div *ngIf="showWizardModal" class="overlay modal-center" (click)="showWizardModal = false">
+<!-- REGISTER CANDIDATE MODAL -->
+<div *ngIf="showRegisterModal" class="overlay center" (click)="showRegisterModal = false">
   <div class="modal-box" (click)="$event.stopPropagation()">
-
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h3 style="margin:0;">{{ isEditMode ? 'Edit 360 Employee Profile' : 'Onboard Employee' }}</h3>
-      <button type="button" (click)="showWizardModal = false" class="btn btn-secondary" style="padding:6px 10px;">Close</button>
+    <div class="panel-head">
+      <h3>Register New Candidate</h3>
+      <button type="button" (click)="showRegisterModal = false" class="btn btn-frost" style="padding: 6px 10px;">Close</button>
     </div>
 
-    <div class="wizard-steps">
-      <div class="w-step" [class.active]="wizardStep === 1" (click)="wizardStep = 1" style="cursor:pointer;">1. Role &amp; Org</div>
-      <div class="w-step" [class.active]="wizardStep === 2" (click)="wizardStep = 2" style="cursor:pointer;">2. Career &amp; CTC</div>
-      <div class="w-step" [class.active]="wizardStep === 3" (click)="wizardStep = 3" style="cursor:pointer;">3. Skills &amp; Certs</div>
-    </div>
-
-    <form (ngSubmit)="saveResourceForm()">
-
-      <!-- STEP 1: ROLE & ORGANIZATION -->
-
-      <div *ngIf="wizardStep === 1">
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">FULL NAME</div>
-            <input [(ngModel)]="formModel.fullName" name="fullName" placeholder="Rohan Kulkarni" required />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">WORK EMAIL</div>
-            <input [(ngModel)]="formModel.email" name="email" type="email" placeholder="rohan@company.com" required />
-          </div>
-        </div>
-
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">DESIGNATION</div>
-            <input [(ngModel)]="formModel.role" name="role" placeholder="Senior Java Engineer" required />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">DEPARTMENT</div>
-            <input [(ngModel)]="formModel.department" name="department" placeholder="Engineering / PMO / QA" />
-          </div>
-        </div>
-
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">HIERARCHY TIER</div>
-            <input [(ngModel)]="formModel.seniorityLevel" name="seniorityLevel" placeholder="HR_PARTNER / MANAGER / TEAM_LEAD / SENIOR / JUNIOR" />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">REPORTING MANAGER</div>
-            <input [(ngModel)]="formModel.reportingManager" name="reportingManager" placeholder="Ananya Iyer" />
-          </div>
-        </div>
-
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">ASSIGNED PROJECT</div>
-            <input [(ngModel)]="formModel.projectName" name="projectName" placeholder="Core Banking Platform" required />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">PIPELINE STAGE</div>
-            <input [(ngModel)]="formModel.status" name="status" placeholder="INTERVIEW / OFFER_SENT / BGV_PENDING / DEPLOYED" />
-          </div>
-        </div>
-
-        <button type="button" (click)="wizardStep = 2" class="btn btn-primary btn-block" style="margin-top:8px;">
-          Next: Career &amp; Compensation
-        </button>
+    <form (ngSubmit)="registerCandidate()">
+      <div class="f-group">
+        <div class="f-label">Full Name *</div>
+        <input [(ngModel)]="newCandidate.fullName" name="fullName" required />
       </div>
 
-      <!-- STEP 2: CAREER & COMPENSATION -->
-
-      <div *ngIf="wizardStep === 2">
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">EXPERIENCE (YEARS)</div>
-            <input [(ngModel)]="formModel.experienceYears" name="experienceYears" type="number" step="0.5" />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">READINESS PROGRESS (%)</div>
-            <input [(ngModel)]="formModel.onboardingProgress" name="onboardingProgress" type="number" min="0" max="100" />
-          </div>
-        </div>
-
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">PREVIOUS COMPANY</div>
-            <input [(ngModel)]="formModel.previousCompany" name="previousCompany" placeholder="Infosys / TCS" />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">PREVIOUS POSITION</div>
-            <input [(ngModel)]="formModel.previousRole" name="previousRole" placeholder="Systems Engineer" />
-          </div>
-        </div>
-
-        <div class="two-col-form">
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">CURRENT CTC</div>
-            <input [(ngModel)]="formModel.currentCtc" name="currentCtc" placeholder="12.5 LPA" />
-          </div>
-
-          <div class="field">
-            <div style="font-size:11px;font-weight:700;margin-bottom:4px;">OFFERED / EXPECTED CTC</div>
-            <input [(ngModel)]="formModel.expectedCtc" name="expectedCtc" placeholder="16.0 LPA" />
-          </div>
-        </div>
-
-        <div style="display:flex;gap:10px;margin-top:8px;">
-          <button type="button" (click)="wizardStep = 1" class="btn btn-secondary">Back</button>
-          <button type="button" (click)="wizardStep = 3" class="btn btn-primary" style="flex:1;">
-            Next: Skills &amp; Certs
-          </button>
-        </div>
+      <div class="f-group">
+        <div class="f-label">Email *</div>
+        <input [(ngModel)]="newCandidate.email" name="email" type="email" required />
       </div>
 
-      <!-- STEP 3: SKILLS & CERTIFICATIONS -->
-
-      <div *ngIf="wizardStep === 3">
-        <div class="field">
-          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">TECHNICAL SKILLS (COMMA-SEPARATED)</div>
-          <input [(ngModel)]="formModel.skills" name="skills" placeholder="Java, Spring Boot, Angular, PostgreSQL" />
-        </div>
-
-        <div class="field">
-          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">CERTIFICATIONS (COMMA-SEPARATED)</div>
-          <input [(ngModel)]="formModel.certifications" name="certifications" placeholder="AWS Certified Developer, Google Cloud GenAI" />
-        </div>
-
-        <div class="field">
-          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">ACHIEVEMENTS &amp; HIGHLIGHTS</div>
-          <textarea [(ngModel)]="formModel.achievements" name="achievements" rows="3" placeholder="Reduced API latency by 40%"></textarea>
-        </div>
-
-        <div style="display:flex;gap:10px;margin-top:8px;">
-          <button type="button" (click)="wizardStep = 2" class="btn btn-secondary">Back</button>
-          <button type="submit" class="btn btn-primary" style="flex:1;">
-            {{ isEditMode ? 'Save Changes' : 'Complete Onboarding' }}
-          </button>
-        </div>
+      <div class="f-group">
+        <div class="f-label">Hiring Role *</div>
+        <select [(ngModel)]="newCandidate.hiringRole" name="hiringRole">
+          <option *ngFor="let r of roleOptions" [value]="r">{{ r }}</option>
+        </select>
       </div>
 
+      <div class="f-group">
+        <div class="f-label">Technology Category *</div>
+        <select [(ngModel)]="newCandidate.technologyCategory" name="tech">
+          <option *ngFor="let t of techOptions" [value]="t">{{ t }}</option>
+        </select>
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">Contact Number</div>
+        <input [(ngModel)]="newCandidate.contactNumber" name="contact" />
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">Hiring Batch</div>
+        <input [(ngModel)]="newCandidate.hiringBatch" name="batch" />
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">Initial Remarks</div>
+        <textarea [(ngModel)]="newCandidate.remarks" name="remarks" rows="2"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-sky btn-full">Register Candidate</button>
     </form>
   </div>
 </div>
 
-<!-- EMPLOYEE PROFILE DRAWER -->
-
-<div *ngIf="selectedCandidate" class="overlay" (click)="selectedCandidate = null">
+<!-- CANDIDATE DOSSIER DRAWER -->
+<div *ngIf="selectedDossier" class="overlay" (click)="selectedDossier = null">
   <div class="drawer-box" (click)="$event.stopPropagation()">
-    <div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-        <span class="pill" [ngClass]="'pill-' + selectedCandidate.status">
-          {{ selectedCandidate.status.replace('_', ' ') }}
-        </span>
-
-        <div style="display:flex;gap:8px;">
-          <button *ngIf="canEdit" (click)="openEditWizard(selectedCandidate)" class="btn btn-secondary" style="padding:6px 12px;font-size:12px;">
-            Edit Profile
-          </button>
-          <button (click)="selectedCandidate = null" class="btn btn-secondary" style="padding:6px 10px;">Close</button>
-        </div>
+    <div class="panel-head">
+      <div>
+        <span class="badge b-info">{{ selectedDossier.candidate.lifecycleStage }}</span>
+        <h2>{{ selectedDossier.candidate.fullName }}</h2>
+        <p>
+          {{ selectedDossier.candidate.candidateCode }} •
+          {{ selectedDossier.candidate.hiringRole }} •
+          {{ selectedDossier.candidate.technologyCategory }}
+        </p>
       </div>
 
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
-        <div class="avatar-circle" style="width:52px;height:52px;font-size:18px;">
-          {{ getInitials(selectedCandidate.fullName) }}
-        </div>
-
-        <div>
-          <h2 style="margin:0;font-size:20px;">{{ selectedCandidate.fullName }}</h2>
-          <div style="color:#4f46e5;font-weight:600;font-size:13px;">
-            {{ selectedCandidate.role }} ({{ selectedCandidate.seniorityLevel || 'SENIOR' }})
-          </div>
-          <span style="color:#64748b;font-size:12px;">{{ selectedCandidate.email }}</span>
-        </div>
-      </div>
-
-      <div style="background:#f8fafc;padding:14px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:6px;">
-          <span>WORKSPACE ONBOARDING READINESS</span>
-          <span>{{ selectedCandidate.onboardingProgress || 25 }}%</span>
-        </div>
-        <div class="track" style="height:8px;">
-          <div class="fill" [style.width.%]="selectedCandidate.onboardingProgress || 25" style="background:#4f46e5"></div>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;font-size:13px;">
-        <div>
-          <div style="color:#64748b;font-size:11px;font-weight:700;">DEPARTMENT</div>
-          <div style="font-weight:700;">{{ selectedCandidate.department || 'Engineering' }}</div>
-        </div>
-
-        <div>
-          <div style="color:#64748b;font-size:11px;font-weight:700;">REPORTING MANAGER</div>
-          <div style="font-weight:700;">{{ selectedCandidate.reportingManager || 'Not Assigned' }}</div>
-        </div>
-
-        <div>
-          <div style="color:#64748b;font-size:11px;font-weight:700;">EXPERIENCE</div>
-          <div style="font-weight:700;">{{ selectedCandidate.experienceYears || 0 }} Years</div>
-        </div>
-
-        <div>
-          <div style="color:#64748b;font-size:11px;font-weight:700;">CLIENT PROJECT</div>
-          <div style="font-weight:700;">{{ selectedCandidate.projectName }}</div>
-        </div>
-
-        <div>
-          <div style="color:#64748b;font-size:11px;font-weight:700;">PREVIOUS ORG</div>
-          <div style="font-weight:700;">
-            {{ selectedCandidate.previousCompany || 'N/A' }} ({{ selectedCandidate.previousRole || 'N/A' }})
-          </div>
-        </div>
-
-        <div>
-          <div style="color:#64748b;font-size:11px;font-weight:700;">COMPENSATION (CTC)</div>
-          <div style="font-weight:700;">
-            {{ selectedCandidate.currentCtc || 'N/A' }} to {{ selectedCandidate.expectedCtc || 'N/A' }}
-          </div>
-        </div>
-      </div>
-
-      <div *ngIf="selectedCandidate.skills" style="margin-bottom:14px;">
-        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;">SKILLS &amp; STACK</div>
-        <div class="tag-wrap">
-          <span *ngFor="let sk of splitTags(selectedCandidate.skills)" class="skill-tag">{{ sk }}</span>
-        </div>
-      </div>
-
-      <div *ngIf="selectedCandidate.certifications" style="margin-bottom:14px;">
-        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;">CERTIFICATIONS</div>
-        <div class="tag-wrap">
-          <span *ngFor="let cert of splitTags(selectedCandidate.certifications)" class="cert-tag">{{ cert }}</span>
-        </div>
-      </div>
-
-      <div *ngIf="selectedCandidate.achievements" style="background:#eef2ff;padding:12px;border-radius:10px;font-size:13px;color:#1e1b4b;margin-bottom:18px;">
-        <div style="font-size:11px;font-weight:700;color:#4f46e5;margin-bottom:4px;">KEY ACHIEVEMENTS</div>
-        {{ selectedCandidate.achievements }}
-      </div>
-
-      <div *ngIf="canEdit" style="margin-bottom:20px;">
-        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;">UPDATE PIPELINE STAGE</div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button *ngFor="let st of statuses"
-                  (click)="changeStatusDirect(selectedCandidate.id, st)"
-                  class="btn"
-                  [ngClass]="selectedCandidate.status === st ? 'btn-primary' : 'btn-secondary'"
-                  style="font-size:11px;padding:8px;">
-            {{ st.replace('_', ' ') }}
-          </button>
-        </div>
-      </div>
-
-      <div style="border-top:1px solid #e2e8f0;padding-top:16px;margin-bottom:16px;">
-        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px;">
-          HR &amp; MANAGER REVIEW TIMELINE
-        </div>
-
-        <div *ngIf="canEdit" style="display:flex;gap:8px;margin-bottom:12px;">
-          <input [(ngModel)]="newNoteType" placeholder="HR_REVIEW" style="width:130px;font-size:12px;" />
-          <input [(ngModel)]="newNoteContent" placeholder="Log feedback or status note..." style="font-size:13px;" />
-          <button type="button" (click)="submitNote()" class="btn btn-primary" style="padding:8px 14px;">Post</button>
-        </div>
-
-        <div *ngFor="let n of candidateNotes" style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;">
-          <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
-            <span>{{ n.author }} ({{ n.noteType }})</span>
-            <span style="color:#64748b;font-weight:400;">{{ n.createdAt | date:'short' }}</span>
-          </div>
-          <div>{{ n.content }}</div>
-        </div>
-      </div>
+      <button type="button" (click)="selectedDossier = null" class="btn btn-frost" style="padding: 6px 10px;">Close</button>
     </div>
 
-    <div *ngIf="canEdit" style="border-top:1px solid #e2e8f0;padding-top:16px;">
-      <button (click)="deleteCandidate(selectedCandidate.id)" class="btn btn-block" style="background:#fef2f2;color:#dc2626;">
-        Remove Employee Record
-      </button>
+    <div class="glass-panel panel-pad" style="margin-bottom: 16px;">
+      <div><strong>Hiring:</strong> {{ selectedDossier.candidate.recruitmentStatus }} | <strong>Training:</strong> {{ selectedDossier.candidate.trainingStatus }}</div>
+      <div><strong>Assessment:</strong> {{ selectedDossier.candidate.assessmentStatus }} | <strong>Deployment:</strong> {{ selectedDossier.candidate.deploymentStatus }}</div>
+    </div>
+
+    <!-- EXCEPTION / HOLD CONTROL -->
+    <div *ngIf="!isReadOnly" style="margin-bottom: 16px; padding: 12px; background: rgba(245,158,11,0.12); border: 1px solid rgba(252,211,77,0.3); border-radius: 12px;">
+      <div class="f-label">EXCEPTION / HOLD CONTROL (REASON MANDATORY)</div>
+
+      <select [(ngModel)]="exceptionStage" style="width: 160px; font-size: 12px;">
+        <option value="ON_HOLD">ON_HOLD</option>
+        <option value="DEPLOYMENT_DELAYED">DEPLOYMENT_DELAYED</option>
+      </select>
+
+      <input [(ngModel)]="exceptionReason" placeholder="Document operational reason..." style="font-size: 12px;" />
+
+      <button type="button" (click)="applyException()" class="btn btn-sky" style="padding: 6px 12px; font-size: 12px;">Apply</button>
+    </div>
+
+    <!-- OPERATIONAL NOTE -->
+    <div *ngIf="!isReadOnly" style="margin-bottom: 16px;">
+      <div class="f-label">ADD OPERATIONAL NOTE</div>
+
+      <select [(ngModel)]="noteCategory" style="width: 155px; font-size: 12px;">
+        <option value="HR Review">HR Review</option>
+        <option value="Training Update">Training Update</option>
+        <option value="Assessment Review">Assessment Review</option>
+        <option value="Deployment Update">Deployment Update</option>
+        <option value="Operational Issue">Operational Issue</option>
+      </select>
+
+      <input [(ngModel)]="noteContent" placeholder="Enter update..." style="font-size: 12px;" />
+
+      <button type="button" (click)="postNote()" class="btn btn-sky" style="padding: 6px 12px; font-size: 12px;">Log</button>
+    </div>
+
+    <!-- NOTES & AUDIT TIMELINE -->
+    <div class="glass-panel panel-pad">
+      <h3>Notes &amp; Audit Timeline</h3>
+
+      <div *ngFor="let n of selectedDossier.notes" style="padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; margin-bottom: 6px; font-size: 12px;">
+        <strong>{{ n.category }}</strong> by {{ n.author }}: {{ n.content }}
+      </div>
+
+      <div *ngFor="let h of selectedDossier.history" style="padding: 6px 10px; font-size: 11px; color: #94a3b8; border-left: 2px solid #34d399; margin-bottom: 4px;">
+        {{ h.timestamp | date:'short' }} — <strong>{{ h.action }}</strong>: {{ h.details }}
+      </div>
     </div>
   </div>
 </div>
 
-<!-- TOAST NOTIFICATION -->
-
-<div *ngIf="toastMessage" class="toast">{{ toastMessage }}</div>
+<!-- TOAST MESSAGE -->
+<div *ngIf="toastMessage" class="toast">
+  {{ toastMessage }}
+</div>

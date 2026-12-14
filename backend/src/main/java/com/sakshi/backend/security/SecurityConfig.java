@@ -1,5 +1,6 @@
 package com.sakshi.backend.security;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,8 +9,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -22,6 +25,7 @@ import java.io.IOException;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
@@ -67,8 +71,11 @@ public class SecurityConfig {
                 String authHeader = req.getHeader("Authorization");
                 if (authHeader != null && authHeader.startsWith("Bearer ")) {
                     try {
-                        String username = jwtUtil.validateAndGetUsername(authHeader.substring(7));
-                        var auth = new UsernamePasswordAuthenticationToken(username, null, List.of());
+                        Claims claims = jwtUtil.parseClaims(authHeader.substring(7));
+                        String username = claims.getSubject();
+                        String role = claims.get("role", String.class);
+                        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                        var auth = new UsernamePasswordAuthenticationToken(username, null, authorities);
                         SecurityContextHolder.getContext().setAuthentication(auth);
                     } catch (Exception ignored) {}
                 }

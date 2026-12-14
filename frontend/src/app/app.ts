@@ -1,44 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-interface Candidate {
-  id: number;
-  fullName: string;
-  email: string;
-  role: string;
-  department: string;
-  projectName: string;
-  status: string;
-  seniorityLevel: string;
-  reportingManager: string;
-  experienceYears: number;
-  currentCtc: string;
-  expectedCtc: string;
-  previousCompany: string;
-  previousRole: string;
-  skills: string;
-  certifications: string;
-  achievements: string;
-  onboardingProgress: number;
-  updatedDate: string;
-}
-
-interface CandidateNote {
-  id: number;
-  candidateId: number;
-  author: string;
-  noteType: string;
-  content: string;
-  createdAt: string;
-}
-
-interface AuditLog {
-  id: number;
-  action: string;
-  details: string;
-  timestamp: string;
-}
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -47,830 +11,355 @@ interface AuditLog {
   templateUrl: './app.html'
 })
 export class App implements OnInit {
+  private apiUrl = environment.apiUrl;
 
-  token: string | null = null;
-
-  userName = 'Sakshi Ghule (PMO Lead)';
-  userRole = 'PMO_ADMIN';
-
+  token: string | null = localStorage.getItem('jwt_token');
+  userName: string = localStorage.getItem('user_name') || 'User';
+  userRole: string = localStorage.getItem('user_role') || 'ADMIN';
   authMode: 'login' | 'register' = 'login';
 
-  loginEmail = '';
-  loginPassword = '';
+  loginEmail: string = '';
+  loginPassword: string = '';
+  regFullName: string = '';
+  regRole: string = 'HR_RECRUITMENT';
+  authError: string = '';
+  isSubmitting: boolean = false;
 
-  regFullName = '';
-  regRole = 'HIRING_MANAGER';
+  sidebarCollapsed: boolean = false;
+  activeTab: string = 'mis';
+  toastMessage: string = '';
 
-  authError = '';
-  isSubmitting = false;
+  misData: any = null;
+  candidates: any[] = [];
+  batches: any[] = [];
+  trainings: any[] = [];
+  assessments: any[] = [];
+  auditLogs: any[] = [];
 
-  activeTab = 'dashboard';
+  searchQuery: string = '';
+  stageFilter: string = 'ALL';
 
-  showWizardModal = false;
-  isEditMode = false;
-  wizardStep = 1;
+  selectedDossier: any = null;
+  noteCategory: string = 'HR_REVIEW';
+  noteContent: string = '';
+  exceptionStage: string = 'ON_HOLD';
+  exceptionReason: string = '';
 
-  selectedCandidate: Candidate | null = null;
+  showRegisterModal: boolean = false;
+  newCandidate = {
+    fullName: '', email: '', contactNumber: '',
+    hiringRole: 'Java Full Stack Engineer',
+    technologyCategory: 'Java & Spring Boot',
+    hiringBatch: 'Q1-2026-Wave-1',
+    remarks: ''
+  };
 
-  candidateNotes: CandidateNote[] = [];
-  newNoteContent = '';
-  newNoteType = 'HR_REVIEW';
+  newBatch = {
+    batchName: '', technology: 'Java & Spring Boot',
+    trainer: '', expectedEndDate: '', batchStatus: 'ACTIVE'
+  };
 
-  toastMessage = '';
+  assignBatchForm = { candidateId: 0, batchId: 0 };
+  trainingUpdateForm = { trainingId: 0, attendancePercentage: 90, completionPercentage: 100, status: 'COMPLETED', trainerRemarks: '' };
 
-  candidates: Candidate[] = [];
-  allNotes: CandidateNote[] = [];
-  auditLogs: AuditLog[] = [];
+  scheduleAssessmentForm = { candidateId: 0, assessmentType: 'Core Technical Gate', maxScore: 100, passPercentage: 70 };
+  evaluateAssessmentForm = { assessmentId: 0, score: 82, maxScore: 100, passPercentage: 70, remarks: '' };
 
-  searchQuery = '';
-  statusFilter = 'ALL';
+  readinessForm = { candidateId: 0, documentationVerified: true, operationalApproved: true };
+  deployForm = { candidateId: 0, allocatedProject: '', businessUnit: 'BFSI Digital' };
 
-  aiSummary = '';
-  isLoadingAi = false;
+  roleOptions = ['Java Full Stack Engineer', 'Cloud & DevOps Engineer', 'Angular Frontend Developer', 'QA Automation Engineer', 'Data & AI Analyst', 'PMO Operations Analyst'];
+  techOptions = ['Java & Spring Boot', 'Angular & TypeScript', 'Cloud & AWS', 'Microservices & Docker', 'Python & Data Engineering', 'Automation Testing'];
+  recruitmentStatuses = ['REGISTERED', 'SCREENING', 'INTERVIEW_SCHEDULED', 'SELECTED', 'OFFER_PENDING', 'OFFER_ACCEPTED', 'REJECTED', 'WITHDRAWN'];
+  allRoles = ['ADMIN', 'HR_RECRUITMENT', 'TRAINING_COORDINATOR', 'ASSESSMENT_COORDINATOR', 'OPERATIONS', 'DEPLOYMENT_MANAGER', 'VIEWER'];
 
-  jobDescription =
-    'Looking for a Senior Java Spring Boot & Microservices engineer with banking domain experience for an urgent core banking modernization project.';
+  aiSummary: string = '';
+  isLoadingAi: boolean = false;
+  projectRequirement: string = '';
+  aiMatchResult: string = '';
+  isMatchingAi: boolean = false;
 
-  aiMatchResult = '';
-  isMatchingAi = false;
-
-  formModel: Candidate = this.createEmptyCandidate();
-
-  statuses: string[] = [
-    'INTERVIEW',
-    'OFFER_SENT',
-    'BGV_PENDING',
-    'DEPLOYED'
-  ];
-
-  seniorityTiers: string[] = [
-    'HR_PARTNER',
-    'MANAGER',
-    'TEAM_LEAD',
-    'SENIOR',
-    'JUNIOR'
-  ];
+  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.token = localStorage.getItem('wos_token');
-    this.userName =
-      localStorage.getItem('wos_user') ||
-      'Sakshi Ghule (PMO Lead)';
-
-    this.userRole =
-      localStorage.getItem('wos_role') ||
-      'PMO_ADMIN';
-
-    this.loadFromStorage();
-  }
-
-  private loadFromStorage(): void {
-    const saved = localStorage.getItem('wos_candidates');
-
-    if (saved) {
-      try {
-        this.candidates = JSON.parse(saved);
-
-        this.allNotes = JSON.parse(
-          localStorage.getItem('wos_notes') || '[]'
-        );
-
-        this.auditLogs = JSON.parse(
-          localStorage.getItem('wos_logs') || '[]'
-        );
-      } catch {
-        this.initializeEnterpriseWorkspace();
-      }
-    } else {
-      this.initializeEnterpriseWorkspace();
+    if (this.token) {
+      this.refreshAll();
     }
   }
 
-  private saveToStorage(): void {
-    localStorage.setItem(
-      'wos_candidates',
-      JSON.stringify(this.candidates)
-    );
-
-    localStorage.setItem(
-      'wos_notes',
-      JSON.stringify(this.allNotes)
-    );
-
-    localStorage.setItem(
-      'wos_logs',
-      JSON.stringify(this.auditLogs)
-    );
-  }
-
-  private addAudit(action: string, details: string): void {
-    this.auditLogs.unshift({
-      id: Date.now(),
-      action,
-      details,
-      timestamp: new Date().toISOString()
-    });
-  }
-
-  private initializeEnterpriseWorkspace(): void {
-    const today = new Date().toISOString().slice(0, 10);
-
-    this.candidates = [
-      {
-        id: 101,
-        fullName: 'Ananya Iyer',
-        email: 'ananya.iyer@workforceos.io',
-        role: 'Director of People Operations',
-        department: 'Human Resources',
-        projectName: 'Global Workforce Governance',
-        status: 'DEPLOYED',
-        seniorityLevel: 'HR_PARTNER',
-        reportingManager: 'VP Human Resources',
-        experienceYears: 11.5,
-        currentCtc: '28.0 LPA',
-        expectedCtc: '32.0 LPA',
-        previousCompany: 'Accenture',
-        previousRole: 'HR Business Partner',
-        skills: 'Talent Strategy, Workforce Planning, Compliance, Stakeholder Management',
-        certifications: 'SHRM-SCP, PMP Certified',
-        achievements: 'Reduced enterprise onboarding cycle time from 21 days to 6 days across 400+ hires.',
-        onboardingProgress: 100,
-        updatedDate: today
-      },
-      {
-        id: 102,
-        fullName: 'Vikramaditya Deshmukh',
-        email: 'vikram.d@workforceos.io',
-        role: 'Delivery & Engineering Manager',
-        department: 'Engineering',
-        projectName: 'HSBC Core Banking Modernization',
-        status: 'DEPLOYED',
-        seniorityLevel: 'MANAGER',
-        reportingManager: 'Ananya Iyer',
-        experienceYears: 9.0,
-        currentCtc: '26.5 LPA',
-        expectedCtc: '30.0 LPA',
-        previousCompany: 'Capgemini',
-        previousRole: 'Senior Technical Manager',
-        skills: 'Java, Microservices Architecture, Agile Delivery, AWS, PMO Governance',
-        certifications: 'AWS Solutions Architect Professional, Certified ScrumMaster',
-        achievements: 'Delivered zero-downtime payment gateway migration for Tier-1 European banking client.',
-        onboardingProgress: 100,
-        updatedDate: today
-      },
-      {
-        id: 103,
-        fullName: 'Rohan Kulkarni',
-        email: 'rohan.k@workforceos.io',
-        role: 'Full Stack Technical Lead',
-        department: 'Engineering',
-        projectName: 'HSBC Core Banking Modernization',
-        status: 'DEPLOYED',
-        seniorityLevel: 'TEAM_LEAD',
-        reportingManager: 'Vikramaditya Deshmukh',
-        experienceYears: 6.5,
-        currentCtc: '19.0 LPA',
-        expectedCtc: '23.0 LPA',
-        previousCompany: 'Infosys',
-        previousRole: 'Technology Lead',
-        skills: 'Java 17, Spring Boot, Angular, PostgreSQL, Docker, Kafka',
-        certifications: 'Oracle Certified Java SE 17 Developer, AWS Developer Associate',
-        achievements: 'Cut microservice API p99 latency by 42% and mentored a squad of 8 engineers.',
-        onboardingProgress: 100,
-        updatedDate: today
-      },
-      {
-        id: 104,
-        fullName: 'Meera Krishnan',
-        email: 'meera.k@workforceos.io',
-        role: 'Senior Backend Engineer',
-        department: 'Cloud & DevOps',
-        projectName: 'Barclays Cloud Migration',
-        status: 'BGV_PENDING',
-        seniorityLevel: 'SENIOR',
-        reportingManager: 'Rohan Kulkarni',
-        experienceYears: 4.5,
-        currentCtc: '14.5 LPA',
-        expectedCtc: '18.0 LPA',
-        previousCompany: 'TCS',
-        previousRole: 'Systems Engineer',
-        skills: 'Java, Spring Security, Kubernetes, Terraform, PostgreSQL',
-        certifications: 'Certified Kubernetes Application Developer (CKAD)',
-        achievements: 'Automated CI/CD pipelines reducing release rollback incidents by 65%.',
-        onboardingProgress: 75,
-        updatedDate: today
-      },
-      {
-        id: 105,
-        fullName: 'Siddharth Nair',
-        email: 'siddharth.n@workforceos.io',
-        role: 'Senior Frontend Architect',
-        department: 'Engineering',
-        projectName: 'HSBC Core Banking Modernization',
-        status: 'OFFER_SENT',
-        seniorityLevel: 'SENIOR',
-        reportingManager: 'Rohan Kulkarni',
-        experienceYears: 5.0,
-        currentCtc: '15.0 LPA',
-        expectedCtc: '19.5 LPA',
-        previousCompany: 'Cognizant',
-        previousRole: 'Senior UI Associate',
-        skills: 'Angular, TypeScript, RxJS, Design Systems, REST APIs',
-        certifications: 'Google UX Design Certificate',
-        achievements: 'Built reusable enterprise component library adopted across 12 internal banking portals.',
-        onboardingProgress: 50,
-        updatedDate: today
-      },
-      {
-        id: 106,
-        fullName: 'Priya Sharma',
-        email: 'priya.s@workforceos.io',
-        role: 'Junior Java Full Stack Developer',
-        department: 'Engineering',
-        projectName: 'Barclays Cloud Migration',
-        status: 'INTERVIEW',
-        seniorityLevel: 'JUNIOR',
-        reportingManager: 'Rohan Kulkarni',
-        experienceYears: 2.0,
-        currentCtc: '6.8 LPA',
-        expectedCtc: '9.5 LPA',
-        previousCompany: 'Wipro',
-        previousRole: 'Project Engineer',
-        skills: 'Java, Spring Boot, Angular, SQL, Git, JUnit',
-        certifications: 'Microsoft Azure Fundamentals (AZ-900)',
-        achievements: 'Achieved 92% unit test coverage across core transaction modules.',
-        onboardingProgress: 25,
-        updatedDate: today
-      }
-    ];
-
-    this.allNotes = [
-      {
-        id: 1,
-        candidateId: 104,
-        author: 'Ananya Iyer (HR)',
-        noteType: 'BGV_UPDATE',
-        content: 'Previous employment verification with TCS completed. Criminal & address check in final vendor queue.',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        candidateId: 103,
-        author: 'Vikramaditya Deshmukh',
-        noteType: 'PERFORMANCE',
-        content: 'Client technical panel rated system design 5/5. Approved for immediate production deployment.',
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    this.auditLogs = [
-      {
-        id: 1,
-        action: 'SYSTEM_READY',
-        details: 'Initialized WorkforceOS Enterprise Cloud Workspace',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 2,
-        action: 'STAGE_CHANGED',
-        details: 'Meera Krishnan moved to BGV_PENDING (75% readiness)',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 3,
-        action: 'RESOURCE_DEPLOYED',
-        details: 'Rohan Kulkarni deployed to HSBC Core Banking Modernization',
-        timestamp: new Date().toISOString()
-      }
-    ];
-
-    this.saveToStorage();
-  }
-
-  createEmptyCandidate(): Candidate {
-    return {
-      id: 0,
-      fullName: '',
-      email: '',
-      role: '',
-      department: 'Engineering',
-      projectName: '',
-      status: 'INTERVIEW',
-      seniorityLevel: 'SENIOR',
-      reportingManager: '',
-      experienceYears: 3,
-      currentCtc: '',
-      expectedCtc: '',
-      previousCompany: '',
-      previousRole: '',
-      skills: '',
-      certifications: '',
-      achievements: '',
-      onboardingProgress: 25,
-      updatedDate: new Date().toISOString().slice(0, 10)
-    };
-  }
-
-  get canEdit(): boolean {
-    return (
-      this.userRole === 'PMO_ADMIN' ||
-      this.userRole === 'HIRING_MANAGER'
-    );
-  }
-
-  getInitials(name: string): string {
-    if (!name) return 'U';
-
-    return name
-      .split(' ')
-      .map(p => p.charAt(0))
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
-  }
-
-  splitTags(text: string): string[] {
-    if (!text) return [];
-
-    return text
-      .split(',')
-      .map(t => t.trim())
-      .filter(t => t.length > 0);
+  private headers(): { headers: HttpHeaders } {
+    return { headers: new HttpHeaders({ Authorization: 'Bearer ' + this.token }) };
   }
 
   showToast(msg: string): void {
     this.toastMessage = msg;
-
-    setTimeout(() => {
-      this.toastMessage = '';
-    }, 3000);
+    this.cdr.detectChanges();
+    setTimeout(() => { this.toastMessage = ''; this.cdr.detectChanges(); }, 3400);
   }
 
+  getInitials(name: string): string {
+    if (!name) return 'U';
+    return name.split(' ').map(p => p.charAt(0)).slice(0, 2).join('').toUpperCase();
+  }
+
+  get canManageHiring(): boolean { return ['ADMIN', 'HR_RECRUITMENT', 'OPERATIONS'].includes(this.userRole); }
+  get canManageTraining(): boolean { return ['ADMIN', 'TRAINING_COORDINATOR', 'OPERATIONS'].includes(this.userRole); }
+  get canManageAssessment(): boolean { return ['ADMIN', 'ASSESSMENT_COORDINATOR', 'OPERATIONS'].includes(this.userRole); }
+  get canManageDeployment(): boolean { return ['ADMIN', 'OPERATIONS', 'DEPLOYMENT_MANAGER'].includes(this.userRole); }
+  get isReadOnly(): boolean { return this.userRole === 'VIEWER'; }
+
   login(): void {
-    if (!this.loginEmail) {
-      this.authError = 'Please enter your work email.';
-      return;
-    }
-
+    this.isSubmitting = true;
     this.authError = '';
-
-    this.token = 'jwt-session-' + Date.now();
-
-    this.userName = this.loginEmail
-      .split('@')[0]
-      .toUpperCase();
-
-    this.userRole = this.loginEmail.includes('viewer')
-      ? 'VIEWER'
-      : 'PMO_ADMIN';
-
-    localStorage.setItem('wos_token', this.token);
-    localStorage.setItem('wos_user', this.userName);
-    localStorage.setItem('wos_role', this.userRole);
-
-    this.showToast('Signed in to WorkforceOS');
+    this.cdr.detectChanges();
+    this.http.post<any>(this.apiUrl + '/auth/login', { email: this.loginEmail, password: this.loginPassword }).subscribe({
+      next: (res) => this.onAuthSuccess(res),
+      error: (err) => {
+        this.isSubmitting = false;
+        this.authError = err.status === 0 ? 'Backend unreachable on port 8080.' : (err.error?.error || 'Invalid credentials');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   register(): void {
-    if (!this.regFullName || !this.loginEmail) {
-      this.authError = 'Please complete all required fields.';
-      return;
-    }
-
+    this.isSubmitting = true;
     this.authError = '';
-
-    this.token = 'jwt-session-' + Date.now();
-    this.userName = this.regFullName;
-    this.userRole = this.regRole;
-
-    localStorage.setItem('wos_token', this.token);
-    localStorage.setItem('wos_user', this.userName);
-    localStorage.setItem('wos_role', this.userRole);
-
-    this.addAudit(
-      'ACCOUNT_CREATED',
-      'Provisioned workspace account for ' + this.userName
-    );
-
-    this.saveToStorage();
-
-    this.showToast('Workspace account created');
+    this.cdr.detectChanges();
+    this.http.post<any>(this.apiUrl + '/auth/register', {
+      fullName: this.regFullName, email: this.loginEmail, password: this.loginPassword, role: this.regRole
+    }).subscribe({
+      next: (res) => this.onAuthSuccess(res),
+      error: (err) => {
+        this.isSubmitting = false;
+        this.authError = err.error?.error || 'Registration failed';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
-  quickRoleLogin(role: 'ADMIN' | 'VIEWER'): void {
-    this.token = 'jwt-demo-' + Date.now();
+  private onAuthSuccess(res: any): void {
+    this.token = res.token;
+    this.userName = res.name;
+    this.userRole = res.role;
+    localStorage.setItem('jwt_token', res.token);
+    localStorage.setItem('user_name', res.name);
+    localStorage.setItem('user_role', res.role);
+    this.isSubmitting = false;
+    this.refreshAll();
+    this.showToast('Signed in as ' + res.name);
+  }
 
-    this.userName =
-      role === 'ADMIN'
-        ? 'Sakshi Ghule (PMO Lead)'
-        : 'Client Executive (Read-Only)';
-
-    this.userRole =
-      role === 'ADMIN'
-        ? 'PMO_ADMIN'
-        : 'VIEWER';
-
-    localStorage.setItem('wos_token', this.token);
-    localStorage.setItem('wos_user', this.userName);
-    localStorage.setItem('wos_role', this.userRole);
-
-    this.showToast(
-      'Launched ' +
-      (role === 'ADMIN' ? 'Admin' : 'Read-Only') +
-      ' Workspace'
-    );
+  quickLogin(email: string, pass: string): void {
+    this.loginEmail = email;
+    this.loginPassword = pass;
+    this.login();
   }
 
   logout(): void {
     this.token = null;
-    this.selectedCandidate = null;
-
-    localStorage.removeItem('wos_token');
-    localStorage.removeItem('wos_user');
-    localStorage.removeItem('wos_role');
+    this.selectedDossier = null;
+    localStorage.clear();
+    this.cdr.detectChanges();
   }
-
-  openCreateWizard(): void {
-    this.isEditMode = false;
-    this.wizardStep = 1;
-    this.formModel = this.createEmptyCandidate();
-    this.showWizardModal = true;
-  }
-
-  openEditWizard(c: Candidate): void {
-    this.isEditMode = true;
-    this.wizardStep = 1;
-    this.formModel = { ...c };
-    this.showWizardModal = true;
-  }
-
-  saveResourceForm(): void {
-    if (!this.formModel.fullName || !this.formModel.role) {
-      this.showToast('Please enter a name and role.');
-      return;
-    }
-
-    this.formModel.updatedDate =
-      new Date().toISOString().slice(0, 10);
-
-    if (this.isEditMode) {
-      const idx = this.candidates.findIndex(
-        c => c.id === this.formModel.id
-      );
-
-      if (idx !== -1) {
-        this.candidates[idx] = { ...this.formModel };
-
-        this.selectedCandidate = this.candidates[idx];
-
-        this.addAudit(
-          'PROFILE_UPDATED',
-          'Updated 360 dossier for ' + this.formModel.fullName
-        );
-
-        this.showToast(
-          'Updated profile for ' + this.formModel.fullName
-        );
-      }
-    } else {
-      const newRecord: Candidate = {
-        ...this.formModel,
-        id: Date.now()
-      };
-
-      this.candidates.unshift(newRecord);
-
-      this.addAudit(
-        'RESOURCE_ONBOARDED',
-        'Added ' + newRecord.fullName + ' (' + newRecord.role + ')'
-      );
-
-      this.showToast('Onboarded ' + newRecord.fullName);
-    }
-
-    this.showWizardModal = false;
-    this.saveToStorage();
-  }
-
-  inspectCandidate(c: Candidate): void {
-    this.selectedCandidate = c;
-
-    this.candidateNotes = this.allNotes.filter(
-      n => n.candidateId === c.id
-    );
-  }
-
-  submitNote(): void {
-    if (
-      !this.selectedCandidate ||
-      !this.newNoteContent.trim()
-    ) {
-      return;
-    }
-
-    const note: CandidateNote = {
-      id: Date.now(),
-      candidateId: this.selectedCandidate.id,
-      author: this.userName,
-      noteType: this.newNoteType,
-      content: this.newNoteContent.trim(),
-      createdAt: new Date().toISOString()
-    };
-
-    this.allNotes.unshift(note);
-
-    this.candidateNotes = this.allNotes.filter(
-      n => n.candidateId === this.selectedCandidate!.id
-    );
-
-    this.newNoteContent = '';
-
-    this.addAudit(
-      'REVIEW_NOTE_ADDED',
-      'Logged ' + note.noteType +
-      ' note for ' + this.selectedCandidate.fullName
-    );
-
-    this.saveToStorage();
-
-    this.showToast('Review note added');
-  }
-
-  changeStatusDirect(id: number, status: string): void {
-    const target = this.candidates.find(c => c.id === id);
-
-    if (!target) return;
-
-    const oldStatus = target.status;
-
-    target.status = status;
-
-    target.onboardingProgress =
-      status === 'DEPLOYED'
-        ? 100
-        : status === 'BGV_PENDING'
-        ? 75
-        : status === 'OFFER_SENT'
-        ? 50
-        : 25;
-
-    target.updatedDate =
-      new Date().toISOString().slice(0, 10);
-
-    this.addAudit(
-      'STAGE_CHANGED',
-      target.fullName + ': ' + oldStatus + ' -> ' + status
-    );
-
-    this.saveToStorage();
-
-    this.showToast('Stage updated to ' + status);
-  }
-
-  deleteCandidate(id: number): void {
-    const target = this.candidates.find(c => c.id === id);
-
-    this.candidates = this.candidates.filter(
-      c => c.id !== id
-    );
-
-    this.allNotes = this.allNotes.filter(
-      n => n.candidateId !== id
-    );
-
-    this.selectedCandidate = null;
-    this.candidateNotes = [];
-
-    if (target) {
-      this.addAudit(
-        'RESOURCE_REMOVED',
-        'Removed ' + target.fullName + ' from workspace'
-      );
-    }
-
-    this.saveToStorage();
-
-    this.showToast('Employee record removed');
-  }
-
-  generateAiReport(): void {
-    this.isLoadingAi = true;
-
-    setTimeout(() => {
-      const total = this.candidates.length;
-      const deployed = this.getByStatus('DEPLOYED').length;
-      const bgv = this.getByStatus('BGV_PENDING');
-
-      const rate =
-        total > 0
-          ? Math.round((deployed / total) * 100)
-          : 0;
-
-      this.aiSummary =
-        'EXECUTIVE PMO & TALENT READINESS BRIEFING\n\n' +
-        '• Deployment Velocity: ' +
-        deployed + ' of ' + total +
-        ' tracked resources (' + rate +
-        '%) are currently deployed and billable.\n' +
-
-        '• Compliance & BGV Bottlenecks: ' +
-        bgv.length +
-        ' resource(s) pending background verification' +
-
-        (bgv.length > 0
-          ? ' (' +
-            bgv.map(b => b.fullName + ' - ' + b.projectName)
-              .join(', ') +
-            ').'
-          : '.') +
-
-        '\n• Organizational Health: Average workspace onboarding readiness stands at ' +
-        this.averageProgress +
-        '% across all active departments.\n' +
-
-        '• Recommended Action: Prioritize vendor BGV clearance for senior cloud/backend engineers to unblock upcoming sprint commitments.';
-
-      this.isLoadingAi = false;
-    }, 650);
-  }
-
-  runAiJobMatcher(): void {
-    if (!this.jobDescription.trim()) {
-      this.showToast('Enter a job description first.');
-      return;
-    }
-
-    this.isMatchingAi = true;
-
-    setTimeout(() => {
-      const jdWords = this.jobDescription
-        .toLowerCase()
-        .split(/\W+/)
-        .filter(w => w.length > 2);
-
-      const scored = this.candidates
-        .map(c => {
-          const profileText = (
-            c.role + ' ' +
-            c.skills + ' ' +
-            c.certifications + ' ' +
-            c.previousCompany
-          ).toLowerCase();
-
-          let hits = 0;
-
-          jdWords.forEach(w => {
-            if (profileText.includes(w)) {
-              hits++;
-            }
-          });
-
-          const score = Math.min(
-            98,
-            Math.max(
-              64,
-              62 +
-              hits * 6 +
-              Math.round((c.experienceYears || 2) * 2)
-            )
-          );
-
-          return {
-            candidate: c,
-            score
-          };
-        })
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 3);
-
-      this.aiMatchResult =
-        'TOP AI-RANKED CANDIDATE MATCHES\n\n' +
-
-        scored.map((item, i) =>
-          (i + 1) + '. ' +
-          item.candidate.fullName +
-          ' — ' + item.score +
-          '% Fit Score\n' +
-
-          '   Role: ' +
-          item.candidate.role +
-          ' (' + item.candidate.experienceYears +
-          ' yrs exp, Ex-' +
-          (item.candidate.previousCompany || 'Enterprise') +
-          ')\n' +
-
-          '   Key Stack: ' +
-          item.candidate.skills +
-          ' | Current Stage: ' +
-          item.candidate.status
-        ).join('\n\n');
-
-      this.isMatchingAi = false;
-    }, 650);
-  }
-
-  get filteredCandidates(): Candidate[] {
-    return this.candidates.filter(c => {
-      const matchesStatus =
-        this.statusFilter === 'ALL' ||
-        c.status === this.statusFilter;
-
-      const q = this.searchQuery.toLowerCase().trim();
-
-      const matchesSearch =
-        !q ||
-        c.fullName.toLowerCase().includes(q) ||
-        c.role.toLowerCase().includes(q) ||
-        (c.projectName &&
-          c.projectName.toLowerCase().includes(q)) ||
-        (c.skills &&
-          c.skills.toLowerCase().includes(q)) ||
-        (c.previousCompany &&
-          c.previousCompany.toLowerCase().includes(q));
-
-      return matchesStatus && matchesSearch;
+  refreshAll(): void {
+    this.http.get<any>(this.apiUrl + '/ops/mis', this.headers()).subscribe({
+      next: (d) => { this.misData = d; this.cdr.detectChanges(); },
+      error: (e) => { if (e.status === 401 || e.status === 403) this.logout(); }
+    });
+    this.http.get<any[]>(this.apiUrl + '/ops/candidates', this.headers()).subscribe({
+      next: (d) => { this.candidates = d; this.cdr.detectChanges(); }
+    });
+    this.http.get<any[]>(this.apiUrl + '/ops/batches', this.headers()).subscribe({
+      next: (d) => { this.batches = d; this.cdr.detectChanges(); }
+    });
+    this.http.get<any[]>(this.apiUrl + '/ops/trainings', this.headers()).subscribe({
+      next: (d) => { this.trainings = d; this.cdr.detectChanges(); }
+    });
+    this.http.get<any[]>(this.apiUrl + '/ops/assessments', this.headers()).subscribe({
+      next: (d) => { this.assessments = d; this.cdr.detectChanges(); }
+    });
+    this.http.get<any[]>(this.apiUrl + '/ops/audit-logs', this.headers()).subscribe({
+      next: (d) => { this.auditLogs = d; this.cdr.detectChanges(); }
     });
   }
 
-  getByStatus(status: string): Candidate[] {
-    return this.candidates.filter(
-      c => c.status === status
-    );
+  registerCandidate(): void {
+    this.http.post(this.apiUrl + '/ops/candidates', this.newCandidate, this.headers()).subscribe({
+      next: () => {
+        this.showRegisterModal = false;
+        this.newCandidate = {
+          fullName: '', email: '', contactNumber: '', hiringRole: 'Java Full Stack Engineer',
+          technologyCategory: 'Java & Spring Boot', hiringBatch: 'Q1-2026-Wave-1', remarks: ''
+        };
+        this.refreshAll();
+        this.showToast('Candidate registered');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Validation error')
+    });
   }
 
-  getBySeniority(level: string): Candidate[] {
-    return this.candidates.filter(
-      c => (c.seniorityLevel || 'SENIOR') === level
-    );
+  updateRecruitmentStatus(candidateId: number, status: string): void {
+    this.http.put(this.apiUrl + '/ops/candidates/' + candidateId + '/recruitment',
+      { status, reason: 'Updated by ' + this.userName }, this.headers()).subscribe({
+      next: () => {
+        this.refreshAll();
+        if (this.selectedDossier?.candidate?.id === candidateId) this.openDossier(candidateId);
+        this.showToast('Updated to ' + status);
+      },
+      error: (err) => this.showToast(err.error?.error || 'Transition blocked')
+    });
   }
 
-  get averageProgress(): number {
-    if (this.candidates.length === 0) return 0;
-
-    const sum = this.candidates.reduce(
-      (acc, c) => acc + (c.onboardingProgress || 0),
-      0
-    );
-
-    return Math.round(sum / this.candidates.length);
+  createBatch(): void {
+    this.http.post(this.apiUrl + '/ops/batches', this.newBatch, this.headers()).subscribe({
+      next: () => {
+        this.newBatch = { batchName: '', technology: 'Java & Spring Boot', trainer: '', expectedEndDate: '', batchStatus: 'ACTIVE' };
+        this.refreshAll();
+        this.showToast('Training batch created');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Batch creation failed')
+    });
   }
 
-  getPercentage(status: string): number {
-    if (this.candidates.length === 0) return 0;
-
-    return Math.round(
-      (this.getByStatus(status).length /
-        this.candidates.length) * 100
-    );
+  assignCandidateToBatch(): void {
+    if (!this.assignBatchForm.candidateId || !this.assignBatchForm.batchId) return;
+    this.http.post(this.apiUrl + '/ops/candidates/' + this.assignBatchForm.candidateId + '/assign-batch/' + this.assignBatchForm.batchId,
+      {}, this.headers()).subscribe({
+      next: () => {
+        this.refreshAll();
+        this.showToast('Assigned to training batch');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Candidate must be SELECTED first')
+    });
   }
 
-  getBarColor(status: string): string {
-    if (status === 'DEPLOYED') return '#059669';
-    if (status === 'BGV_PENDING') return '#d97706';
-    if (status === 'OFFER_SENT') return '#0284c7';
-
-    return '#4f46e5';
+  updateTrainingRecord(): void {
+    if (!this.trainingUpdateForm.trainingId) return;
+    this.http.put(this.apiUrl + '/ops/trainings/' + this.trainingUpdateForm.trainingId,
+      this.trainingUpdateForm, this.headers()).subscribe({
+      next: () => {
+        this.refreshAll();
+        this.showToast('Training progress updated');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Requires 100% completion & >=75% attendance')
+    });
   }
 
-  exportCsv(): void {
-    const headers = [
-      'ID,Name,Email,Role,Department,Seniority,Manager,Exp(Yrs),CurrentCTC,ExpectedCTC,PrevCompany,Skills,Certifications,Status,Progress%'
-    ];
+  scheduleAssessment(): void {
+    if (!this.scheduleAssessmentForm.candidateId) return;
+    this.http.post(this.apiUrl + '/ops/assessments/schedule', this.scheduleAssessmentForm, this.headers()).subscribe({
+      next: () => {
+        this.refreshAll();
+        this.showToast('Assessment scheduled');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Candidate must complete training first')
+    });
+  }
 
-    const rows = this.filteredCandidates.map(c =>
-      c.id +
-      ',"' + c.fullName + '"' +
-      ',"' + c.email + '"' +
-      ',"' + c.role + '"' +
-      ',"' + c.department + '"' +
-      ',"' + c.seniorityLevel + '"' +
-      ',"' + c.reportingManager + '"' +
-      ',' + c.experienceYears +
-      ',"' + c.currentCtc + '"' +
-      ',"' + c.expectedCtc + '"' +
-      ',"' + c.previousCompany + '"' +
-      ',"' + c.skills + '"' +
-      ',"' + c.certifications + '"' +
-      ',' + c.status +
-      ',' + c.onboardingProgress
-    );
+  evaluateAssessment(): void {
+    if (!this.evaluateAssessmentForm.assessmentId) return;
+    this.http.put(this.apiUrl + '/ops/assessments/' + this.evaluateAssessmentForm.assessmentId + '/evaluate',
+      this.evaluateAssessmentForm, this.headers()).subscribe({
+      next: (res: any) => {
+        this.refreshAll();
+        this.showToast('Evaluated: ' + res.resultStatus);
+      },
+      error: (err) => this.showToast(err.error?.error || 'Invalid score')
+    });
+  }
 
-    const blob = new Blob(
-      [headers.concat(rows).join('\n')],
-      { type: 'text/csv;charset=utf-8;' }
-    );
+  verifyReadiness(): void {
+    if (!this.readinessForm.candidateId) return;
+    this.http.put(this.apiUrl + '/ops/candidates/' + this.readinessForm.candidateId + '/readiness',
+      this.readinessForm, this.headers()).subscribe({
+      next: () => {
+        this.refreshAll();
+        this.showToast('Readiness verified');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Candidate must pass assessment first')
+    });
+  }
 
-    const url = window.URL.createObjectURL(blob);
+  executeDeployment(): void {
+    if (!this.deployForm.candidateId) return;
+    this.http.post(this.apiUrl + '/ops/candidates/' + this.deployForm.candidateId + '/deploy',
+      this.deployForm, this.headers()).subscribe({
+      next: () => {
+        this.refreshAll();
+        this.showToast('Candidate deployed');
+      },
+      error: (err) => this.showToast(err.error?.error || 'Verify readiness & enter project first')
+    });
+  }
 
-    const a = document.createElement('a');
+  openDossier(candidateId: number): void {
+    this.http.get<any>(this.apiUrl + '/ops/candidates/' + candidateId + '/dossier', this.headers()).subscribe({
+      next: (d) => { this.selectedDossier = d; this.cdr.detectChanges(); }
+    });
+  }
 
-    a.href = url;
-    a.download = 'WorkforceOS_360_Report.csv';
+  postNote(): void {
+    if (!this.selectedDossier?.candidate?.id || !this.noteContent.trim()) return;
+    this.http.post(this.apiUrl + '/ops/candidates/' + this.selectedDossier.candidate.id + '/notes',
+      { category: this.noteCategory, content: this.noteContent }, this.headers()).subscribe({
+      next: () => {
+        this.noteContent = '';
+        this.openDossier(this.selectedDossier.candidate.id);
+        this.refreshAll();
+        this.showToast('Note added');
+      }
+    });
+  }
 
-    a.click();
+  applyException(): void {
+    if (!this.selectedDossier?.candidate?.id || !this.exceptionReason.trim()) {
+      this.showToast('Reason is mandatory');
+      return;
+    }
+    this.http.put(this.apiUrl + '/ops/candidates/' + this.selectedDossier.candidate.id + '/exception',
+      { stage: this.exceptionStage, reason: this.exceptionReason }, this.headers()).subscribe({
+      next: () => {
+        this.exceptionReason = '';
+        this.openDossier(this.selectedDossier.candidate.id);
+        this.refreshAll();
+        this.showToast('Updated to ' + this.exceptionStage);
+      },
+      error: (err) => this.showToast(err.error?.error || 'Update failed')
+    });
+  }
 
-    window.URL.revokeObjectURL(url);
+  generateAiBriefing(): void {
+    this.isLoadingAi = true;
+    this.cdr.detectChanges();
+    this.http.get<{ summary: string }>(this.apiUrl + '/reports/summary', this.headers()).subscribe({
+      next: (r) => { this.aiSummary = r.summary; this.isLoadingAi = false; this.cdr.detectChanges(); },
+      error: () => { this.aiSummary = 'AI Briefing unavailable.'; this.isLoadingAi = false; this.cdr.detectChanges(); }
+    });
+  }
 
-    this.showToast('Full 360 CSV report downloaded');
+  runAiMatcher(): void {
+    if (!this.projectRequirement.trim()) return;
+    this.isMatchingAi = true;
+    this.cdr.detectChanges();
+    this.http.post<{ matches: string }>(this.apiUrl + '/reports/match-job',
+      { jobDescription: this.projectRequirement }, this.headers()).subscribe({
+      next: (r) => { this.aiMatchResult = r.matches; this.isMatchingAi = false; this.cdr.detectChanges(); },
+      error: () => { this.aiMatchResult = 'AI Matcher unavailable.'; this.isMatchingAi = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  get filteredCandidates(): any[] {
+    return this.candidates.filter(c => {
+      const sOk = this.stageFilter === 'ALL' || c.lifecycleStage === this.stageFilter;
+      const q = this.searchQuery.toLowerCase();
+      const qOk = !q || c.fullName.toLowerCase().includes(q) || c.candidateCode?.toLowerCase().includes(q) ||
+                  c.hiringRole.toLowerCase().includes(q) || c.technologyCategory.toLowerCase().includes(q);
+      return sOk && qOk;
+    });
+  }
+
+  objectKeys(obj: any): string[] {
+    return obj ? Object.keys(obj) : [];
   }
 }
