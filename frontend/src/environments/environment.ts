@@ -1,3 +1,3 @@
 export const environment = {
-  apiUrl: 'http://localhost:8080/api'
+  apiUrl: 'https://workforce-os-api-uht5.onrender.com/api'
 };

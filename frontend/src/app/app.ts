@@ -30,7 +30,6 @@ interface AuditLog {
 export class App implements OnInit {
   private apiUrl = environment.apiUrl;
 
-  // Auth & Role State
   token: string | null = localStorage.getItem('jwt_token');
   userName: string = localStorage.getItem('user_name') || 'User';
   userRole: string = localStorage.getItem('user_role') || 'PMO_ADMIN';
@@ -43,24 +42,24 @@ export class App implements OnInit {
   authError: string = '';
   isSubmitting: boolean = false;
 
-  // Navigation Tabs
   activeTab: string = 'dashboard';
+  showAddModal: boolean = false;
+  selectedCandidate: Candidate | null = null;
+  toastMessage: string = '';
 
-  // Data State
   candidates: Candidate[] = [];
   auditLogs: AuditLog[] = [];
   searchQuery: string = '';
   statusFilter: string = 'ALL';
 
-  // AI State
   aiSummary: string = '';
   isLoadingAi: boolean = false;
-  jobDescription: string = '';
+  jobDescription: string = 'Looking for a Senior Java Spring Boot & Microservices engineer with banking domain experience for an urgent core banking project.';
   aiMatchResult: string = '';
   isMatchingAi: boolean = false;
 
   newCandidate: Candidate = { fullName: '', email: '', role: '', projectName: '', status: 'INTERVIEW' };
-  statuses = ['INTERVIEW', 'OFFER_SENT', 'BGV_PENDING', 'DEPLOYED'];
+  statuses: string[] = ['INTERVIEW', 'OFFER_SENT', 'BGV_PENDING', 'DEPLOYED'];
 
   constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
@@ -72,6 +71,20 @@ export class App implements OnInit {
 
   get canEdit(): boolean {
     return this.userRole === 'PMO_ADMIN' || this.userRole === 'HIRING_MANAGER';
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'U';
+    return name.split(' ').map(part => part.charAt(0)).slice(0, 2).join('').toUpperCase();
+  }
+
+  showToast(msg: string): void {
+    this.toastMessage = msg;
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      this.toastMessage = '';
+      this.cdr.detectChanges();
+    }, 3200);
   }
 
   private getAuthHeaders(): { headers: HttpHeaders } {
@@ -89,7 +102,7 @@ export class App implements OnInit {
       error: (err) => {
         this.isSubmitting = false;
         this.authError = err.status === 0
-          ? 'Cannot reach Spring Boot backend on port 8080. Make sure BackendApplication is running!'
+          ? 'Cloud server is waking up... wait 15 seconds and click again.'
           : (err.error?.error || 'Invalid email or password.');
         this.cdr.detectChanges();
       }
@@ -123,7 +136,7 @@ export class App implements OnInit {
     localStorage.setItem('user_role', res.role);
     this.isSubmitting = false;
     this.refreshAllData();
-    this.cdr.detectChanges();
+    this.showToast(`Welcome back, ${res.name}`);
   }
 
   quickRoleLogin(role: 'ADMIN' | 'VIEWER'): void {
@@ -135,6 +148,7 @@ export class App implements OnInit {
 
   logout(): void {
     this.token = null;
+    this.selectedCandidate = null;
     localStorage.clear();
     this.cdr.detectChanges();
   }
@@ -146,7 +160,13 @@ export class App implements OnInit {
 
   loadCandidates(): void {
     this.http.get<Candidate[]>(`${this.apiUrl}/candidates`, this.getAuthHeaders()).subscribe({
-      next: (data) => { this.candidates = data; this.cdr.detectChanges(); },
+      next: (data) => {
+        this.candidates = data;
+        if (this.selectedCandidate) {
+          this.selectedCandidate = data.find(c => c.id === this.selectedCandidate?.id) || null;
+        }
+        this.cdr.detectChanges();
+      },
       error: (err) => { if (err.status === 401 || err.status === 403) this.logout(); }
     });
   }
@@ -159,32 +179,43 @@ export class App implements OnInit {
 
   seedDemoData(): void {
     this.http.post<Candidate[]>(`${this.apiUrl}/candidates/seed-demo`, {}, this.getAuthHeaders()).subscribe({
-      next: () => this.refreshAllData()
+      next: () => {
+        this.refreshAllData();
+        this.showToast('Populated 8 enterprise resource records');
+      }
     });
   }
 
   addCandidate(): void {
     if (!this.newCandidate.fullName || !this.newCandidate.role) return;
     this.http.post<Candidate>(`${this.apiUrl}/candidates`, this.newCandidate, this.getAuthHeaders()).subscribe({
-      next: () => {
+      next: (saved) => {
         this.newCandidate = { fullName: '', email: '', role: '', projectName: '', status: 'INTERVIEW' };
+        this.showAddModal = false;
         this.refreshAllData();
+        this.showToast(`Onboarded ${saved.fullName} to pipeline`);
       }
     });
   }
 
-  onStatusSelectChange(id: number | undefined, event: Event): void {
+  changeStatusDirect(id: number | undefined, status: string): void {
     if (!id) return;
-    const status = (event.target as HTMLSelectElement).value;
     this.http.put(`${this.apiUrl}/candidates/${id}/status?status=${status}`, {}, this.getAuthHeaders()).subscribe({
-      next: () => this.refreshAllData()
+      next: () => {
+        this.refreshAllData();
+        this.showToast(`Stage updated to ${status}`);
+      }
     });
   }
 
   deleteCandidate(id: number | undefined): void {
     if (!id) return;
     this.http.delete(`${this.apiUrl}/candidates/${id}`, this.getAuthHeaders()).subscribe({
-      next: () => this.refreshAllData()
+      next: () => {
+        this.selectedCandidate = null;
+        this.refreshAllData();
+        this.showToast('Resource removed from pipeline');
+      }
     });
   }
 
@@ -193,7 +224,7 @@ export class App implements OnInit {
     this.cdr.detectChanges();
     this.http.get<{ summary: string }>(`${this.apiUrl}/reports/summary`, this.getAuthHeaders()).subscribe({
       next: (res) => { this.aiSummary = res.summary; this.isLoadingAi = false; this.cdr.detectChanges(); },
-      error: () => { this.aiSummary = 'AI service unavailable.'; this.isLoadingAi = false; this.cdr.detectChanges(); }
+      error: () => { this.aiSummary = 'AI service temporarily unavailable.'; this.isLoadingAi = false; this.cdr.detectChanges(); }
     });
   }
 
@@ -204,7 +235,7 @@ export class App implements OnInit {
     this.http.post<{ matches: string }>(`${this.apiUrl}/reports/match-job`,
       { jobDescription: this.jobDescription }, this.getAuthHeaders()).subscribe({
       next: (res) => { this.aiMatchResult = res.matches; this.isMatchingAi = false; this.cdr.detectChanges(); },
-      error: () => { this.aiMatchResult = 'AI Matcher unavailable.'; this.isMatchingAi = false; this.cdr.detectChanges(); }
+      error: () => { this.aiMatchResult = 'AI Matcher temporarily unavailable.'; this.isMatchingAi = false; this.cdr.detectChanges(); }
     });
   }
 
@@ -227,6 +258,13 @@ export class App implements OnInit {
     return Math.round((this.getByStatus(status).length / this.candidates.length) * 100);
   }
 
+  getBarColor(status: string): string {
+    if (status === 'DEPLOYED') return '#059669';
+    if (status === 'BGV_PENDING') return '#d97706';
+    if (status === 'OFFER_SENT') return '#0284c7';
+    return '#4f46e5';
+  }
+
   exportCsv(): void {
     const headers = ['ID,Full Name,Email,Role,Project,Status,Last Updated'];
     const rows = this.filteredCandidates.map(c =>
@@ -238,5 +276,6 @@ export class App implements OnInit {
     a.href = url;
     a.download = `WorkforceOS_Report_${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
+    this.showToast('CSV report downloaded');
   }
 }
