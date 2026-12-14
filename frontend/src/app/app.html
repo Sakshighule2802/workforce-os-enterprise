@@ -9,8 +9,10 @@
     <p class="auth-sub">Hiring-to-Deployment &amp; Academy Operations System</p>
 
     <div class="seg-tabs">
-      <button type="button" [class.active]="authMode === 'login'" (click)="authMode = 'login'; authError = ''">Sign In</button>
-      <button type="button" [class.active]="authMode === 'register'" (click)="authMode = 'register'; authError = ''">Register</button>
+      <button type="button" [class.active]="authMode === 'login'" (click)="authMode = 'login'; authError = ''">Sign
+        In</button>
+      <button type="button" [class.active]="authMode === 'register'"
+        (click)="authMode = 'register'; authError = ''">Register</button>
     </div>
 
     <form (ngSubmit)="authMode === 'login' ? login() : register()">
@@ -44,10 +46,14 @@
     <div class="role-box">
       <div class="role-box-title">Role-Based Sandbox Login</div>
       <div class="role-grid">
-        <button type="button" (click)="quickLogin('admin@workforce.ai', 'admin123')" class="btn btn-frost">Admin Ops</button>
-        <button type="button" (click)="quickLogin('hr@workforce.ai', 'hr123')" class="btn btn-frost">HR / Recruitment</button>
-        <button type="button" (click)="quickLogin('training@workforce.ai', 'train123')" class="btn btn-frost">Training Lead</button>
-        <button type="button" (click)="quickLogin('viewer@workforce.ai', 'viewer123')" class="btn btn-frost">Read-Only Viewer</button>
+        <button type="button" (click)="quickLogin('admin@workforce.ai', 'admin123')" class="btn btn-frost">Admin
+          Ops</button>
+        <button type="button" (click)="quickLogin('hr@workforce.ai', 'hr123')" class="btn btn-frost">HR /
+          Recruitment</button>
+        <button type="button" (click)="quickLogin('training@workforce.ai', 'train123')" class="btn btn-frost">Training
+          Lead</button>
+        <button type="button" (click)="quickLogin('viewer@workforce.ai', 'viewer123')" class="btn btn-frost">Read-Only
+          Viewer</button>
       </div>
     </div>
 
@@ -67,7 +73,8 @@
         </div>
       </div>
 
-      <button type="button" (click)="sidebarCollapsed = !sidebarCollapsed" class="btn btn-frost" style="padding: 6px 10px;">
+      <button type="button" (click)="sidebarCollapsed = !sidebarCollapsed" class="btn btn-frost"
+        style="padding: 6px 10px;">
         {{ sidebarCollapsed ? '»' : '«' }}
       </button>
     </div>
@@ -108,7 +115,8 @@
       <div class="user-box">
         <div class="avatar">{{ getInitials(userName) }}</div>
         <div *ngIf="!sidebarCollapsed" style="overflow: hidden;">
-          <div style="font-size: 12px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          <div
+            style="font-size: 12px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
             {{ userName }}
           </div>
           <div style="font-size: 10px; color: #6ee7b7;">Authenticated</div>
@@ -126,13 +134,13 @@
       <div>
         <h1>
           {{
-            activeTab === 'mis' ? 'Operational MIS Dashboard' :
-            activeTab === 'recruitment' ? 'Recruitment & Candidate Lifecycle' :
-            activeTab === 'training' ? 'Academy Training & Batch Operations' :
-            activeTab === 'assessment' ? 'Technical Assessment & Retake Gates' :
-            activeTab === 'deployment' ? 'Deployment Readiness & Allocation' :
-            activeTab === 'ai' ? 'AI Resource Allocation Matcher' :
-            'System Audit & Governance Log'
+          activeTab === 'mis' ? 'Operational MIS Dashboard' :
+          activeTab === 'recruitment' ? 'Recruitment & Candidate Lifecycle' :
+          activeTab === 'training' ? 'Academy Training & Batch Operations' :
+          activeTab === 'assessment' ? 'Technical Assessment & Retake Gates' :
+          activeTab === 'deployment' ? 'Deployment Readiness & Allocation' :
+          activeTab === 'ai' ? 'AI Resource Allocation Matcher' :
+          'System Audit & Governance Log'
           }}
         </h1>
         <span>End-to-End Candidate &amp; Trainee Lifecycle Operations</span>
@@ -140,7 +148,8 @@
 
       <div style="display: flex; gap: 10px;">
         <button type="button" (click)="refreshAll()" class="btn btn-frost">Sync Data</button>
-        <button *ngIf="canManageHiring" type="button" (click)="showRegisterModal = true" class="btn btn-sky">+ Register Candidate</button>
+        <button *ngIf="canManageHiring" type="button" (click)="showRegisterModal = true" class="btn btn-sky">+ Register
+          Candidate</button>
       </div>
     </header>
 
@@ -226,13 +235,16 @@
             </div>
 
             <div *ngFor="let key of objectKeys(misData.lifecycleDistribution)" style="margin-bottom: 12px;">
-              <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px;">
+              <div
+                style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px;">
                 <span>{{ key.replace('_', ' ') }}</span>
                 <span>{{ misData.lifecycleDistribution[key] }}</span>
               </div>
 
               <div class="bar-track">
-                <div class="bar-fill" [style.width.%]="(misData.lifecycleDistribution[key] / (misData.kpis.totalRegistered || 1)) * 100"></div>
+                <div class="bar-fill"
+                  [style.width.%]="(misData.lifecycleDistribution[key] / (misData.kpis.totalRegistered || 1)) * 100">
+                </div>
               </div>
             </div>
           </div>
@@ -249,7 +261,8 @@
               </button>
             </div>
 
-            <div *ngIf="!aiSummary" style="padding: 22px; text-align: center; color: #94a3b8; font-size: 13px; border: 1px dashed rgba(110, 231, 183, 0.3); border-radius: 12px;">
+            <div *ngIf="!aiSummary"
+              style="padding: 22px; text-align: center; color: #94a3b8; font-size: 13px; border: 1px dashed rgba(110, 231, 183, 0.3); border-radius: 12px;">
               Click <strong>Generate Briefing</strong> to evaluate current training, assessment, and deployment queues.
             </div>
 
@@ -269,7 +282,8 @@
             No training batches created yet.
           </div>
 
-          <div *ngFor="let b of misData.batchProgress" style="margin-bottom: 14px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);">
+          <div *ngFor="let b of misData.batchProgress"
+            style="margin-bottom: 14px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <strong>{{ b.batchName }} ({{ b.technology }})</strong>
               <span>{{ b.avgCompletion }}%</span>
@@ -293,47 +307,60 @@
             </div>
           </div>
 
-          <div style="margin-bottom: 16px;">
-            <strong>Awaiting Assessment ({{ misData.actionQueues.awaitingAssessment.length }}):</strong>
-            <span *ngFor="let c of misData.actionQueues.awaitingAssessment" (click)="openDossier(c.id)" style="cursor: pointer; color: #6ee7b7; margin-left: 6px; text-decoration: underline;">
-              {{ c.fullName }}
-            </span>
-          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
+            <div
+              style="padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+              <div style="font-weight:700;color:#6ee7b7;margin-bottom:4px;">Awaiting Batch Assignment ({{
+                misData.kpis.selected }})</div>
+              <div style="color:#94a3b8;">Candidates selected in hiring and ready for academy cohort allocation.</div>
+            </div>
 
-          <div style="margin-bottom: 16px;">
-            <strong>Delayed Training ({{ misData.actionQueues.delayedTraining.length }}):</strong>
-            <span *ngFor="let c of misData.actionQueues.delayedTraining" (click)="openDossier(c.id)" style="cursor: pointer; color: #fcd34d; margin-left: 6px; text-decoration: underline;">
-              {{ c.fullName }}
-            </span>
-          </div>
+            <div
+              style="padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+              <div style="font-weight:700;color:#7dd3fc;margin-bottom:4px;">Awaiting Assessment ({{
+                misData.actionQueues.awaitingAssessment.length }})</div>
+              <span *ngIf="misData.actionQueues.awaitingAssessment.length === 0" style="color:#64748b;">All trained
+                candidates have cleared assessments.</span>
+              <span *ngFor="let c of misData.actionQueues.awaitingAssessment" (click)="openDossier(c.id)"
+                class="badge b-info" style="cursor:pointer;margin-right:6px;">{{ c.fullName }}</span>
+            </div>
 
-          <div style="margin-bottom: 16px;">
-            <strong>Failed / Retake Required ({{ misData.actionQueues.failedAssessments.length }}):</strong>
-            <span *ngFor="let c of misData.actionQueues.failedAssessments" (click)="openDossier(c.id)" style="cursor: pointer; color: #fca5a5; margin-left: 6px; text-decoration: underline;">
-              {{ c.fullName }}
-            </span>
-          </div>
+            <div
+              style="padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+              <div style="font-weight:700;color:#fcd34d;margin-bottom:4px;">Awaiting Deployment ({{
+                misData.actionQueues.awaitingDeployment.length }})</div>
+              <span *ngIf="misData.actionQueues.awaitingDeployment.length === 0" style="color:#64748b;">No candidates
+                currently blocked on deployment.</span>
+              <span *ngFor="let c of misData.actionQueues.awaitingDeployment" (click)="openDossier(c.id)"
+                class="badge b-warn" style="cursor:pointer;margin-right:6px;">{{ c.fullName }}</span>
+            </div>
 
-          <div style="margin-bottom: 16px;">
-            <strong>Awaiting Deployment ({{ misData.actionQueues.awaitingDeployment.length }}):</strong>
-            <span *ngFor="let c of misData.actionQueues.awaitingDeployment" (click)="openDossier(c.id)" style="cursor: pointer; color: #7dd3fc; margin-left: 6px; text-decoration: underline;">
-              {{ c.fullName }}
-            </span>
-          </div>
-
-          <div>
-            <strong>Operational Review / On Hold ({{ misData.actionQueues.operationalReview.length }}):</strong>
-            <span *ngFor="let c of misData.actionQueues.operationalReview" (click)="openDossier(c.id)" style="cursor: pointer; color: #fca5a5; margin-left: 6px; text-decoration: underline;">
-              {{ c.fullName }}
-            </span>
+            <div
+              style="padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+              <div style="font-weight:700;color:#fca5a5;margin-bottom:4px;">Delayed / Failed / On Hold ({{
+                misData.actionQueues.delayedTraining.length + misData.actionQueues.failedAssessments.length +
+                misData.actionQueues.operationalReview.length }})</div>
+              <span
+                *ngIf="(misData.actionQueues.delayedTraining.length + misData.actionQueues.failedAssessments.length + misData.actionQueues.operationalReview.length) === 0"
+                style="color:#64748b;">No delayed, failed, or on-hold cases.</span>
+              <span *ngFor="let c of misData.actionQueues.delayedTraining" (click)="openDossier(c.id)"
+                class="badge b-warn" style="cursor:pointer;margin-right:6px;">{{ c.fullName }} (Delayed)</span>
+              <span *ngFor="let c of misData.actionQueues.failedAssessments" (click)="openDossier(c.id)"
+                class="badge b-err" style="cursor:pointer;margin-right:6px;">{{ c.fullName }} (Exam)</span>
+              <span *ngFor="let c of misData.actionQueues.operationalReview" (click)="openDossier(c.id)"
+                class="badge b-err" style="cursor:pointer;margin-right:6px;">{{ c.fullName }} ({{ c.lifecycleStage
+                }})</span>
+            </div>
           </div>
         </div>
       </div>
 
+
       <!-- MODULE 2: HIRING & CANDIDATES -->
       <div *ngIf="activeTab === 'recruitment'" class="glass-panel panel-pad">
         <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
-          <input [(ngModel)]="searchQuery" placeholder="Search by name, candidate ID, role, or technology..." style="flex: 1; min-width: 220px;" />
+          <input [(ngModel)]="searchQuery" placeholder="Search by name, candidate ID, role, or technology..."
+            style="flex: 1; min-width: 220px;" />
 
           <select [(ngModel)]="stageFilter" style="width: 220px;">
             <option value="ALL">All Lifecycle Stages</option>
@@ -350,13 +377,15 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">
-          <div *ngFor="let c of filteredCandidates" style="display: grid; grid-template-columns: 1.8fr 1.3fr 1.2fr 1.2fr auto; gap: 12px; align-items: center; padding: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;">
+          <div *ngFor="let c of filteredCandidates"
+            style="display: grid; grid-template-columns: 1.8fr 1.3fr 1.2fr 1.2fr auto; gap: 12px; align-items: center; padding: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;">
             <div (click)="openDossier(c.id)" style="cursor: pointer;">
               <div style="font-weight: 800; font-size: 14px; color: #ffffff;">
                 {{ c.fullName }}
                 <span style="font-size: 11px; color: #6ee7b7;">({{ c.candidateCode }})</span>
               </div>
-              <div style="font-size: 12px; color: #94a3b8;">{{ c.email }} • Batch: {{ c.hiringBatch || 'General' }}</div>
+              <div style="font-size: 12px; color: #94a3b8;">{{ c.email }} • Batch: {{ c.hiringBatch || 'General' }}
+              </div>
             </div>
 
             <div>
@@ -372,13 +401,15 @@
             </div>
 
             <div>
-              <select *ngIf="canManageHiring" [ngModel]="c.recruitmentStatus" (ngModelChange)="updateRecruitmentStatus(c.id, $event)" style="font-size: 12px; padding: 7px;">
+              <select *ngIf="canManageHiring" [ngModel]="c.recruitmentStatus"
+                (ngModelChange)="updateRecruitmentStatus(c.id, $event)" style="font-size: 12px; padding: 7px;">
                 <option *ngFor="let rs of recruitmentStatuses" [value]="rs">{{ rs }}</option>
               </select>
               <span *ngIf="!canManageHiring" class="badge b-ok">{{ c.recruitmentStatus }}</span>
             </div>
 
-            <button type="button" (click)="openDossier(c.id)" class="btn btn-frost" style="padding: 7px 12px; font-size: 12px;">Dossier</button>
+            <button type="button" (click)="openDossier(c.id)" class="btn btn-frost"
+              style="padding: 7px 12px; font-size: 12px;">Dossier</button>
           </div>
         </div>
       </div>
@@ -435,7 +466,8 @@
               <div class="f-label">Select Candidate</div>
               <select [(ngModel)]="assignBatchForm.candidateId">
                 <option [ngValue]="0">-- Choose Candidate --</option>
-                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} ({{ c.recruitmentStatus }})</option>
+                <option *ngFor="let c of eligibleForBatchAssignment" [ngValue]="c.id">{{ c.fullName }} ({{
+                  c.recruitmentStatus }})</option>
               </select>
             </div>
 
@@ -464,7 +496,8 @@
               <div class="f-label">Trainee Record</div>
               <select [(ngModel)]="trainingUpdateForm.trainingId">
                 <option [ngValue]="0">-- Select Trainee --</option>
-                <option *ngFor="let t of trainings" [ngValue]="t.id">{{ t.candidateName }} - {{ t.batchName }} ({{ t.status }})</option>
+                <option *ngFor="let t of activeTrainingsOnly" [ngValue]="t.id">{{ t.candidateName }} - {{ t.batchName }}
+                  ({{ t.status }})</option>
               </select>
             </div>
 
@@ -494,10 +527,13 @@
 
         <div class="glass-panel panel-pad" style="margin-top: 20px;">
           <div class="panel-head">
-            <div><h3>Active Trainee Roster</h3></div>
+            <div>
+              <h3>Active Trainee Roster</h3>
+            </div>
           </div>
 
-          <div *ngFor="let t of trainings" style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px;">
+          <div *ngFor="let t of trainings"
+            style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px;">
             <span style="font-weight: 700; color: #ffffff;">{{ t.candidateName }}</span>
             <span>{{ t.batchName }} ({{ t.technology }})</span>
             <span>Attendance: {{ t.attendancePercentage }}%</span>
@@ -522,7 +558,8 @@
               <div class="f-label">Candidate</div>
               <select [(ngModel)]="scheduleAssessmentForm.candidateId">
                 <option [ngValue]="0">-- Choose Candidate --</option>
-                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} (Training: {{ c.trainingStatus }})</option>
+                <option *ngFor="let c of eligibleForAssessment" [ngValue]="c.id">{{ c.fullName }} ({{ c.assessmentStatus
+                  }})</option>
               </select>
             </div>
 
@@ -553,7 +590,8 @@
               <div class="f-label">Scheduled Assessment</div>
               <select [(ngModel)]="evaluateAssessmentForm.assessmentId">
                 <option [ngValue]="0">-- Choose Assessment --</option>
-                <option *ngFor="let a of assessments" [ngValue]="a.id">{{ a.candidateName }} - {{ a.assessmentType }} (Attempt #{{ a.retakeCount + 1 }})</option>
+                <option *ngFor="let a of pendingAssessmentsOnly" [ngValue]="a.id">{{ a.candidateName }} - {{
+                  a.assessmentType }} (Attempt #{{ a.retakeCount + 1 }})</option>
               </select>
             </div>
 
@@ -575,10 +613,13 @@
 
         <div class="glass-panel panel-pad" style="margin-top: 20px;">
           <div class="panel-head">
-            <div><h3>Assessment Records</h3></div>
+            <div>
+              <h3>Assessment Records</h3>
+            </div>
           </div>
 
-          <div *ngFor="let a of assessments" style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px;">
+          <div *ngFor="let a of assessments"
+            style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px;">
             <span>{{ a.candidateName }}</span>
             <span>{{ a.assessmentType }}</span>
             <span>Score: {{ a.score !== null ? a.score + '/' + a.maxScore : 'Pending' }}</span>
@@ -603,7 +644,8 @@
               <div class="f-label">Candidate (Must have PASSED Assessment)</div>
               <select [(ngModel)]="readinessForm.candidateId">
                 <option [ngValue]="0">-- Select Candidate --</option>
-                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} (Exam: {{ c.assessmentStatus }})</option>
+                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} (Exam: {{ c.assessmentStatus }})
+                </option>
               </select>
             </div>
 
@@ -636,7 +678,8 @@
               <div class="f-label">Ready Candidate</div>
               <select [(ngModel)]="deployForm.candidateId">
                 <option [ngValue]="0">-- Select Candidate --</option>
-                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} ({{ c.readinessStatus }})</option>
+                <option *ngFor="let c of candidates" [ngValue]="c.id">{{ c.fullName }} ({{ c.readinessStatus }})
+                </option>
               </select>
             </div>
 
@@ -656,15 +699,20 @@
 
         <div class="glass-panel panel-pad" style="margin-top: 20px;">
           <div class="panel-head">
-            <div><h3>Deployment Pipeline Status</h3></div>
+            <div>
+              <h3>Deployment Pipeline Status</h3>
+            </div>
           </div>
 
-          <div *ngFor="let c of candidates" style="display: grid; grid-template-columns: 1.5fr 1.3fr 1.2fr 1.2fr auto; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; align-items: center;">
+          <div *ngFor="let c of candidates"
+            style="display: grid; grid-template-columns: 1.5fr 1.3fr 1.2fr 1.2fr auto; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; align-items: center;">
             <span>{{ c.fullName }}</span>
             <span>{{ c.hiringRole }}</span>
             <span>Readiness: {{ c.readinessStatus }}</span>
-            <span class="badge" [ngClass]="c.deploymentStatus === 'DEPLOYED' ? 'b-ok' : 'b-warn'">{{ c.deploymentStatus }}</span>
-            <button type="button" (click)="openDossier(c.id)" class="btn btn-frost" style="padding: 6px 10px; font-size: 11px;">Inspect</button>
+            <span class="badge" [ngClass]="c.deploymentStatus === 'DEPLOYED' ? 'b-ok' : 'b-warn'">{{ c.deploymentStatus
+              }}</span>
+            <button type="button" (click)="openDossier(c.id)" class="btn btn-frost"
+              style="padding: 6px 10px; font-size: 11px;">Inspect</button>
           </div>
         </div>
       </div>
@@ -678,9 +726,11 @@
           </div>
         </div>
 
-        <textarea [(ngModel)]="projectRequirement" rows="4" placeholder="Describe client project stack, role, and urgency..."></textarea>
+        <textarea [(ngModel)]="projectRequirement" rows="4"
+          placeholder="Describe client project stack, role, and urgency..."></textarea>
 
-        <button type="button" (click)="runAiMatcher()" [disabled]="isMatchingAi" class="btn metallic-btn" style="margin-top: 12px;">
+        <button type="button" (click)="runAiMatcher()" [disabled]="isMatchingAi" class="btn metallic-btn"
+          style="margin-top: 12px;">
           {{ isMatchingAi ? 'Evaluating Candidates...' : 'Match Available Talent' }}
         </button>
 
@@ -698,7 +748,8 @@
           </div>
         </div>
 
-        <div *ngFor="let log of auditLogs" style="display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 2fr; gap: 10px; padding: 11px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12px;">
+        <div *ngFor="let log of auditLogs"
+          style="display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 2fr; gap: 10px; padding: 11px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12px;">
           <span>{{ log.timestamp | date:'medium' }}</span>
           <span>{{ log.action }}</span>
           <span>{{ log.performedBy }}</span>
@@ -718,7 +769,8 @@
   <div class="modal-box" (click)="$event.stopPropagation()">
     <div class="panel-head">
       <h3>Register New Candidate</h3>
-      <button type="button" (click)="showRegisterModal = false" class="btn btn-frost" style="padding: 6px 10px;">Close</button>
+      <button type="button" (click)="showRegisterModal = false" class="btn btn-frost"
+        style="padding: 6px 10px;">Close</button>
     </div>
 
     <form (ngSubmit)="registerCandidate()">
@@ -780,16 +832,20 @@
         </p>
       </div>
 
-      <button type="button" (click)="selectedDossier = null" class="btn btn-frost" style="padding: 6px 10px;">Close</button>
+      <button type="button" (click)="selectedDossier = null" class="btn btn-frost"
+        style="padding: 6px 10px;">Close</button>
     </div>
 
     <div class="glass-panel panel-pad" style="margin-bottom: 16px;">
-      <div><strong>Hiring:</strong> {{ selectedDossier.candidate.recruitmentStatus }} | <strong>Training:</strong> {{ selectedDossier.candidate.trainingStatus }}</div>
-      <div><strong>Assessment:</strong> {{ selectedDossier.candidate.assessmentStatus }} | <strong>Deployment:</strong> {{ selectedDossier.candidate.deploymentStatus }}</div>
+      <div><strong>Hiring:</strong> {{ selectedDossier.candidate.recruitmentStatus }} | <strong>Training:</strong> {{
+        selectedDossier.candidate.trainingStatus }}</div>
+      <div><strong>Assessment:</strong> {{ selectedDossier.candidate.assessmentStatus }} | <strong>Deployment:</strong>
+        {{ selectedDossier.candidate.deploymentStatus }}</div>
     </div>
 
     <!-- EXCEPTION / HOLD CONTROL -->
-    <div *ngIf="!isReadOnly" style="margin-bottom: 16px; padding: 12px; background: rgba(245,158,11,0.12); border: 1px solid rgba(252,211,77,0.3); border-radius: 12px;">
+    <div *ngIf="!isReadOnly"
+      style="margin-bottom: 16px; padding: 12px; background: rgba(245,158,11,0.12); border: 1px solid rgba(252,211,77,0.3); border-radius: 12px;">
       <div class="f-label">EXCEPTION / HOLD CONTROL (REASON MANDATORY)</div>
 
       <select [(ngModel)]="exceptionStage" style="width: 160px; font-size: 12px;">
@@ -799,7 +855,8 @@
 
       <input [(ngModel)]="exceptionReason" placeholder="Document operational reason..." style="font-size: 12px;" />
 
-      <button type="button" (click)="applyException()" class="btn btn-sky" style="padding: 6px 12px; font-size: 12px;">Apply</button>
+      <button type="button" (click)="applyException()" class="btn btn-sky"
+        style="padding: 6px 12px; font-size: 12px;">Apply</button>
     </div>
 
     <!-- OPERATIONAL NOTE -->
@@ -816,18 +873,21 @@
 
       <input [(ngModel)]="noteContent" placeholder="Enter update..." style="font-size: 12px;" />
 
-      <button type="button" (click)="postNote()" class="btn btn-sky" style="padding: 6px 12px; font-size: 12px;">Log</button>
+      <button type="button" (click)="postNote()" class="btn btn-sky"
+        style="padding: 6px 12px; font-size: 12px;">Log</button>
     </div>
 
     <!-- NOTES & AUDIT TIMELINE -->
     <div class="glass-panel panel-pad">
       <h3>Notes &amp; Audit Timeline</h3>
 
-      <div *ngFor="let n of selectedDossier.notes" style="padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; margin-bottom: 6px; font-size: 12px;">
+      <div *ngFor="let n of selectedDossier.notes"
+        style="padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; margin-bottom: 6px; font-size: 12px;">
         <strong>{{ n.category }}</strong> by {{ n.author }}: {{ n.content }}
       </div>
 
-      <div *ngFor="let h of selectedDossier.history" style="padding: 6px 10px; font-size: 11px; color: #94a3b8; border-left: 2px solid #34d399; margin-bottom: 4px;">
+      <div *ngFor="let h of selectedDossier.history"
+        style="padding: 6px 10px; font-size: 11px; color: #94a3b8; border-left: 2px solid #34d399; margin-bottom: 4px;">
         {{ h.timestamp | date:'short' }} — <strong>{{ h.action }}</strong>: {{ h.details }}
       </div>
     </div>

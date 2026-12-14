@@ -27,56 +27,67 @@ public class AiReportService {
     public String generateExecutiveSummary() {
         List<Candidate> candidates = repository.findAll();
         if (candidates.isEmpty()) {
-            return "No candidate records found in PostgreSQL. Register candidates in the Recruitment module to generate a live operational briefing.";
+            return "No candidate records found in PostgreSQL. Register candidates in Hiring & Candidates first.";
         }
 
         String formattedData = candidates.stream()
-                .map(c -> String.format("- %s (%s) | Role: %s (%s) | Stage: %s | Hiring: %s | Training: %s (Batch: %s) | Assessment: %s | Deployment: %s",
+                .map(c -> String.format(
+                        "- %s (%s) | Role: %s (%s) | Stage: %s | Hiring: %s | Training: %s | Assessment: %s | Deployment: %s",
                         c.getFullName(), c.getCandidateCode(), c.getHiringRole(), c.getTechnologyCategory(),
                         c.getLifecycleStage(), c.getRecruitmentStatus(), c.getTrainingStatus(),
-                        c.getAssignedBatchName() != null ? c.getAssignedBatchName() : "None",
                         c.getAssessmentStatus(), c.getDeploymentStatus()))
                 .collect(Collectors.joining("\n"));
 
-        String prompt = "You are an Enterprise Workforce Operations & Academy Delivery Director. Analyze these live Hiring-to-Deployment records and provide a concise, structured 4-point MIS executive briefing:\n" +
-                "1. Pipeline Conversion & Deployment Velocity\n" +
-                "2. Academy Training & Assessment Gate Bottlenecks\n" +
-                "3. Candidates Blocked on Readiness / Deployment Delays / On Hold\n" +
-                "4. Immediate Priority Actions for Recruitment, Training, and Deployment Leads\n\n" +
-                "Live Operations Data:\n" + formattedData;
+        String prompt = "You are an Enterprise Workforce Operations Director. Analyze these live records and write a clean, plain-text 4-section executive summary. STRICT FORMATTING RULE: Do NOT use markdown symbols like **, ###, or --- anywhere. Use plain uppercase headings and simple bullet dashes (-).\n\n" +
+                "Sections required:\n" +
+                "1. PIPELINE CONVERSION & DEPLOYMENT VELOCITY\n" +
+                "2. TRAINING & ASSESSMENT GATE STATUS\n" +
+                "3. OPERATIONAL BOTTLENECKS & RISKS\n" +
+                "4. RECOMMENDED NEXT ACTIONS\n\n" +
+                "Live Workforce Records:\n" + formattedData;
 
         return callGemini(prompt);
     }
 
     public String matchCandidatesToProject(String projectRequirement) {
+        if (projectRequirement == null || projectRequirement.trim().isEmpty()) {
+            return "Please enter a client project description first.";
+        }
         List<Candidate> eligible = repository.findAll().stream()
-                .filter(c -> !"DEPLOYED".equals(c.getDeploymentStatus()) && !"REJECTED".equals(c.getRecruitmentStatus()))
+                .filter(c -> !"DEPLOYED".equals(c.getDeploymentStatus())
+                        && !"REJECTED".equals(c.getRecruitmentStatus()))
                 .toList();
 
         if (eligible.isEmpty()) {
-            return "No undeployed candidates available in the pipeline to match against this project requirement.";
+            return "No undeployed candidates are currently available in the pipeline.";
         }
 
         String candidateData = eligible.stream()
-                .map(c -> String.format("- %s (%s) | Target Role: %s | Tech Track: %s | Lifecycle: %s | Training: %s | Assessment: %s | Readiness: %s",
+                .map(c -> String.format(
+                        "- %s (%s) | Role: %s | Tech: %s | Stage: %s | Training: %s | Assessment: %s | Readiness: %s",
                         c.getFullName(), c.getCandidateCode(), c.getHiringRole(), c.getTechnologyCategory(),
                         c.getLifecycleStage(), c.getTrainingStatus(), c.getAssessmentStatus(), c.getReadinessStatus()))
                 .collect(Collectors.joining("\n"));
 
-        String prompt = "You are an Enterprise Resource Allocation & Deployment Engine. Given this Project Allocation Requirement:\n\"" + projectRequirement +
-                "\"\n\nEvaluate the undeployed candidates below and rank the top 3 best fits, explicitly noting their Readiness Status (whether they are already READY_FOR_DEPLOYMENT or still completing Training/Assessment gates):\n\n" + candidateData;
+        String prompt = "You are an Enterprise Resource Allocation Engine. Evaluate the undeployed candidates below against this client project requirement:\n\""
+                + projectRequirement +
+                "\"\n\nRank the top matching candidates with a Match Score (0-100%) and explain their current Readiness Status (whether they are READY_FOR_DEPLOYMENT or still in Training/Assessment). STRICT FORMATTING RULE: Do NOT use markdown symbols like ** or ### anywhere. Use clean plain text with numbered items.\n\nCandidates:\n"
+                + candidateData;
 
         return callGemini(prompt);
     }
 
     private String callGemini(String prompt) {
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            return "Gemini API key is missing in application.properties.";
+        }
+
         String host = "generativelanguage" + ".googleapis.com";
         String path = "/v1beta/models/gemini-3.5-flash-lite:generateContent";
         String url = "https://" + host + path + "?key=" + apiKey.trim();
 
         GeminiRequest requestBody = new GeminiRequest(
-                List.of(new Content(List.of(new Part(prompt))))
-        );
+                List.of(new Content(List.of(new Part(prompt)))));
 
         try {
             GeminiResponse response = restClient.post()
@@ -87,11 +98,12 @@ public class AiReportService {
                     .body(GeminiResponse.class);
 
             if (response != null && response.candidates() != null && !response.candidates().isEmpty()) {
-                return response.candidates().get(0).content().parts().get(0).text();
+                String raw = response.candidates().get(0).content().parts().get(0).text();
+                return raw.replace("**", "").replace("###", "").replace("##", "").trim();
             }
             return "No response generated by Gemini.";
         } catch (Exception e) {
-            return "Gemini AI Service Notice: " + e.getMessage();
+            return "Gemini AI Notice: " + e.getMessage();
         }
     }
 

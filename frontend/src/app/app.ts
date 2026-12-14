@@ -362,4 +362,28 @@ export class App implements OnInit {
   objectKeys(obj: any): string[] {
     return obj ? Object.keys(obj) : [];
   }
+
+    // Smart Dropdown Filters (Only show eligible candidates/records)
+  get eligibleForBatchAssignment(): any[] {
+    return this.candidates.filter(c =>
+      ['SELECTED', 'OFFER_ACCEPTED'].includes(c.recruitmentStatus) &&
+      c.trainingStatus === 'NOT_ASSIGNED'
+    );
+  }
+
+  get activeTrainingsOnly(): any[] {
+    return this.trainings.filter(t => t.status !== 'COMPLETED' && t.status !== 'DROPPED');
+  }
+
+  get eligibleForAssessment(): any[] {
+    return this.candidates.filter(c =>
+      c.trainingStatus === 'COMPLETED' &&
+      ['NOT_SCHEDULED', 'RETAKE_REQUIRED'].includes(c.assessmentStatus)
+    );
+  }
+
+  get pendingAssessmentsOnly(): any[] {
+    return this.assessments.filter(a => a.resultStatus === 'SCHEDULED');
+  }
+
 }
