@@ -1,0 +1,211 @@
+<!-- REAL COMMERCIAL LOGIN & REGISTRATION -->
+<div *ngIf="!token" class="auth-page">
+  <div class="auth-card">
+    <div class="logo-row">
+      <div class="logo-icon">W</div>
+      <h1>WorkforceOS</h1>
+    </div>
+    <p class="auth-sub">Enterprise Resource Allocation & AI Onboarding Platform</p>
+
+    <div class="tab-switch">
+      <button [class.active]="authMode === 'login'" (click)="authMode = 'login'">Sign In</button>
+      <button [class.active]="authMode === 'register'" (click)="authMode = 'register'">Create Account</button>
+    </div>
+
+    <form (ngSubmit)="authMode === 'login' ? login() : register()">
+      <div *ngIf="authMode === 'register'" class="form-group">
+        <label>Full Name</label>
+        <input [(ngModel)]="regFullName" name="fullName" placeholder="e.g., Sakshi Ghule" required />
+      </div>
+
+      <div class="form-group">
+        <label>Work Email</label>
+        <input [(ngModel)]="loginEmail" name="email" type="email" placeholder="name@company.com" required />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input [(ngModel)]="loginPassword" name="password" type="password" placeholder="••••••••" required />
+      </div>
+
+      <div *ngIf="authMode === 'register'" class="form-group">
+        <label>Workspace Role (RBAC)</label>
+        <select [(ngModel)]="regRole" name="role">
+          <option value="PMO_ADMIN">PMO Admin (Full Read/Write Access)</option>
+          <option value="HIRING_MANAGER">Hiring Manager (Pipeline Edit Access)</option>
+          <option value="VIEWER">Client Stakeholder (Read-Only View)</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn-primary w-100" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Connecting...' : (authMode === 'login' ? 'Sign In to Workspace' : 'Create Workspace Account') }}
+      </button>
+    </form>
+
+    <div class="demo-box">
+      <div class="demo-title">Instant Role-Based Demo Access</div>
+      <div class="demo-grid">
+        <button type="button" (click)="quickRoleLogin('ADMIN')" class="btn-demo-admin">🔑 Admin Demo</button>
+        <button type="button" (click)="quickRoleLogin('VIEWER')" class="btn-demo-viewer">👁️ Read-Only Demo</button>
+      </div>
+    </div>
+
+    <div *ngIf="authError" class="error-banner">{{ authError }}</div>
+  </div>
+</div>
+
+<!-- MAIN ENTERPRISE SAAS WORKSPACE -->
+<div *ngIf="token" class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-icon">W</div>
+      <div>
+        <h2>WorkforceOS</h2>
+        <span class="role-pill">{{ userRole }}</span>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <button [class.active]="activeTab === 'dashboard'" (click)="activeTab = 'dashboard'">📊 Executive Dashboard</button>
+      <button [class.active]="activeTab === 'kanban'" (click)="activeTab = 'kanban'">📋 Kanban Pipeline</button>
+      <button [class.active]="activeTab === 'matcher'" (click)="activeTab = 'matcher'">🤖 AI Talent Matcher</button>
+      <button [class.active]="activeTab === 'directory'" (click)="activeTab = 'directory'">👥 Resource Directory</button>
+      <button [class.active]="activeTab === 'audit'" (click)="activeTab = 'audit'">🛡️ Audit & Compliance</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button *ngIf="canEdit" (click)="seedDemoData()" class="btn-seed">+ Populate Sample Data</button>
+      <div class="user-card">
+        <div>{{ userName }}</div>
+        <button (click)="logout()" class="btn-logout">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div *ngIf="!canEdit" class="readonly-banner">
+      👁️ You are signed in with <strong>{{ userRole }}</strong> permissions. Editing, adding, and deleting resources are restricted.
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <div *ngIf="activeTab === 'dashboard'">
+      <div class="page-header">
+        <div>
+          <h1>Executive PMO Dashboard</h1>
+          <p>Live deployment analytics & Gemini AI leadership briefing</p>
+        </div>
+        <button (click)="exportCsv()" class="btn-outline">⬇ Export CSV Report</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>TOTAL PIPELINE</span><h2>{{ candidates.length }}</h2><small>Tracked resources</small></div>
+        <div class="kpi-card green"><span>DEPLOYED</span><h2>{{ getByStatus('DEPLOYED').length }}</h2><small>{{ getPercentage('DEPLOYED') }}% deployment rate</small></div>
+        <div class="kpi-card amber"><span>BGV BOTTLENECK</span><h2>{{ getByStatus('BGV_PENDING').length }}</h2><small>Pending compliance</small></div>
+        <div class="kpi-card blue"><span>ACTIVE HIRING</span><h2>{{ getByStatus('INTERVIEW').length + getByStatus('OFFER_SENT').length }}</h2><small>Interview & Offer stages</small></div>
+      </div>
+
+      <div class="panel">
+        <h3>Pipeline Stage Distribution</h3>
+        <div class="funnel-bars">
+          <div *ngFor="let st of statuses" class="funnel-row">
+            <span class="funnel-label">{{ st }}</span>
+            <div class="bar-track"><div class="bar-fill" [style.width.%]="getPercentage(st)"></div></div>
+            <span class="funnel-val">{{ getByStatus(st).length }} ({{ getPercentage(st) }}%)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3>✨ Gemini AI Executive PMO Briefing</h3>
+            <p style="margin:0;color:#64748b;font-size:13px;">Analyzes live PostgreSQL records to flag deployment risks</p>
+          </div>
+          <button (click)="generateAiReport()" [disabled]="isLoadingAi" class="btn-ai">
+            {{ isLoadingAi ? 'Analyzing Pipeline...' : 'Generate Executive Briefing' }}
+          </button>
+        </div>
+        <pre *ngIf="aiSummary" class="ai-box">{{ aiSummary }}</pre>
+      </div>
+    </div>
+
+    <!-- TAB 2: KANBAN -->
+    <div *ngIf="activeTab === 'kanban'">
+      <div class="page-header">
+        <div><h1>Visual Onboarding Kanban</h1><p>Track resources across deployment stages</p></div>
+      </div>
+      <div class="kanban-board">
+        <div *ngFor="let st of statuses" class="kanban-col">
+          <div class="col-header"><span>{{ st }}</span><span class="badge">{{ getByStatus(st).length }}</span></div>
+          <div *ngFor="let c of getByStatus(st)" class="kanban-card">
+            <strong>{{ c.fullName }}</strong>
+            <p class="role-tag">{{ c.role }}</p>
+            <p class="proj-tag">📁 {{ c.projectName }}</p>
+            <select *ngIf="canEdit" [value]="c.status" (change)="onStatusSelectChange(c.id, $event)">
+              <option *ngFor="let opt of statuses" [value]="opt">Move to: {{ opt }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AI MATCHER -->
+    <div *ngIf="activeTab === 'matcher'">
+      <div class="page-header">
+        <div><h1>AI Job-to-Candidate Matcher</h1><p>Paste a Job Description to rank best-fit talent</p></div>
+      </div>
+      <div class="panel">
+        <textarea [(ngModel)]="jobDescription" rows="4" placeholder="Paste client Job Description here..."></textarea>
+        <button (click)="runAiJobMatcher()" [disabled]="isMatchingAi" class="btn-ai" style="margin-top:12px;">
+          {{ isMatchingAi ? 'Scoring Candidates...' : '✨ Rank Top Matching Candidates' }}
+        </button>
+        <pre *ngIf="aiMatchResult" class="ai-box">{{ aiMatchResult }}</pre>
+      </div>
+    </div>
+
+    <!-- TAB 4: DIRECTORY -->
+    <div *ngIf="activeTab === 'directory'">
+      <div class="page-header">
+        <div><h1>Resource Directory</h1><p>Manage onboarding pipeline & export records</p></div>
+        <button (click)="exportCsv()" class="btn-outline">⬇ Export CSV</button>
+      </div>
+
+      <div *ngIf="canEdit" class="panel">
+        <h3>+ Onboard New Resource</h3>
+        <form (ngSubmit)="addCandidate()" class="add-grid">
+          <input [(ngModel)]="newCandidate.fullName" name="fullName" placeholder="Full Name" required />
+          <input [(ngModel)]="newCandidate.email" name="email" placeholder="Work Email" required />
+          <input [(ngModel)]="newCandidate.role" name="role" placeholder="Role" required />
+          <input [(ngModel)]="newCandidate.projectName" name="projectName" placeholder="Client Project" required />
+          <select [(ngModel)]="newCandidate.status" name="status">
+            <option *ngFor="let st of statuses" [value]="st">{{ st }}</option>
+          </select>
+          <button type="submit" class="btn-primary">Add Resource</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="filter-bar">
+          <input [(ngModel)]="searchQuery" placeholder="🔍 Search name, role, or project..." class="search-input" />
+          <select [(ngModel)]="statusFilter" style="width:200px;">
+            <option value="ALL">All Statuses</option>
+            <option *ngFor="let st of statuses" [value]="st">{{ st }}</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Resource</th><th>Role</th><th>Project</th><th>Stage</th><th>Updated</th><th *ngIf="canEdit">Action</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of filteredCandidates">
+              <td><strong>{{ c.fullName }}</strong><br><small style="color:#64748b">{{ c.email }}</small></td>
+              <td>{{ c.role }}</td>
+              <td>{{ c.projectName }}</td>
+              <td>
+                <select *ngIf="canEdit" [value]="c.status" (change)="onStatusSelectChange(c.id, $event)">
+                  <option *ngFor="let st of statuses" [value]="st">{{ st }}</option>
+                </select>
+                <span *ngIf="!canEdit" class="audit-badge">{{ c.status }}</span>
+              </td>
+              <td>{{ c.updatedDate }}</td>
+              <td *ngIf="canEdit"><button (click)="deleteCandidate(c.id)" class="btn-del">Remove</button></td>
+            </tr>
+          </tbody>
